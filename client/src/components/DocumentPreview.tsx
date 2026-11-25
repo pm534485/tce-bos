@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
 import { Download, FileText, Printer, Loader2, AlertCircle, Edit3 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -704,9 +704,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
       )}
 
       {/* CONTINUOUS DOCUMENT CONTAINER (Continuous layout matching reference PDF without artificial page gaps) */}
-      <div className="document-sheet bg-white p-10 sm:p-14 rounded-xl shadow-lg border border-slate-300 text-slate-900 select-text font-['Arial',sans-serif] text-[11pt] leading-[1.35] w-full max-w-5xl space-y-3.5">
+      <div className="document-sheet bg-white p-10 sm:p-14 rounded-xl shadow-lg border border-slate-300 text-slate-900 select-text font-['Arial',sans-serif] text-[11pt] leading-[1.35] w-full max-w-5xl space-y-2">
         {/* Running Top Right Header */}
-        <div className="print-doc-header text-right text-[11pt] font-normal text-slate-800 mb-3">
+        <div className="print-doc-header text-right text-[11pt] font-normal text-slate-800 mb-2">
           {headerText}
         </div>
 
@@ -793,27 +793,27 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
 
         {/* Preamble */}
         <div className="section-block">
-          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
             Preamble
           </div>
-          <p className="text-justify text-xs leading-relaxed text-black mt-1.5 mb-0">
+          <p className="text-justify text-xs leading-relaxed text-black mt-0.5 mb-0">
             {course.preamble || ''}
           </p>
         </div>
 
         {/* Prerequisite */}
         <div className="section-block">
-          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
             Prerequisite
           </div>
           {prereqList.length > 0 ? (
-            <ul className="list-disc pl-5 text-xs text-black mt-1.5 mb-0 space-y-0.5">
+            <ul className="list-disc pl-5 text-xs text-black mt-0.5 mb-0 space-y-0.5">
               {prereqList.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-black mt-1.5 mb-0">
+            <p className="text-xs text-black mt-0.5 mb-0">
               Nil
             </p>
           )}
@@ -821,11 +821,11 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
 
         {/* Course Outcomes */}
         <div className="section-block">
-          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
             Course Outcomes
           </div>
           {!isBajaj && (
-            <p className="text-xs text-black mt-1 mb-1.5">
+            <p className="text-xs text-black mt-0.5 mb-1">
               On the successful completion of the course, students will be able to
             </p>
           )}
@@ -1171,10 +1171,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
         {/* Syllabus */}
         {isBajaj ? (
           <div className="section-block">
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Syllabus
             </div>
-            <div className="h-1" />
 
             {/* Theory */}
             <div>
@@ -1183,14 +1182,24 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
               </div>
               {(course.modules && course.modules.length > 0) ? (
                 <div className="space-y-1.5">
-                  {course.modules.map((mod, idx) => (
-                    <div key={idx} className="text-xs leading-snug text-justify">
-                      <span className="font-bold text-black">{mod.mainTopic}: </span>
-                      <span className="text-black">{Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}</span>
-                      {mod.periods ? <span className="font-semibold text-slate-800"> [{mod.periods} Hours]</span> : ''}
-                    </div>
-                  ))}
-                  <div className="text-xs font-bold text-right pt-1">
+                  {course.modules.map((mod, idx) => {
+                    const heading = formatModuleHeading(mod, idx);
+                    const totalTheoryHours = Number(course.L) ? Number(course.L) * 14 : undefined;
+                    const calculatedHours = calculateModuleHours(mod, scheduleItems, totalTheoryHours, course.modules.length);
+                    const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+                    return (
+                      <div key={idx} className="text-xs leading-snug">
+                        <div className="flex justify-between items-baseline font-bold text-black border-b border-dotted border-slate-300 pb-0.5 mb-0.5">
+                          <span className="font-bold text-black">{heading}</span>
+                          {hoursText && <span className="text-right font-bold text-black ml-2 shrink-0">{hoursText}</span>}
+                        </div>
+                        <div className="text-black text-justify pl-1">
+                          {Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div className="text-xs font-bold text-right pt-0.5">
                     Total Theory: {((Number(course.L) || 0) * 14)} Hours
                   </div>
                 </div>
@@ -1282,26 +1291,36 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
           </div>
         ) : (
           <div className="section-block">
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Syllabus
             </div>
-            <div className="h-2" />
 
             {(course.modules && course.modules.length > 0) && (
-              <div className="space-y-1">
-                {course.modules.map((mod, idx) => (
-                  <div key={idx} className="text-xs leading-snug text-justify">
-                    <span className="font-bold text-black">{mod.mainTopic}: </span>
-                    <span className="text-black">{Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}</span>
-                  </div>
-                ))}
+              <div className="space-y-1.5">
+                {course.modules.map((mod, idx) => {
+                  const heading = formatModuleHeading(mod, idx);
+                  const totalLectureHours = Number(course.L) ? Number(course.L) * 15 : undefined;
+                  const calculatedHours = calculateModuleHours(mod, scheduleItems, totalLectureHours, course.modules.length);
+                  const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+                  return (
+                    <div key={idx} className="text-xs leading-snug">
+                      <div className="flex justify-between items-baseline font-bold text-black border-b border-dotted border-slate-300 pb-0.5 mb-0.5">
+                        <span className="font-bold text-black">{heading}</span>
+                        {hoursText && <span className="text-right font-bold text-black ml-2 shrink-0">{hoursText}</span>}
+                      </div>
+                      <div className="text-black text-justify pl-1">
+                        {Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
             {isTcp && (course.experiments && course.experiments.length > 0) && (
-              <div className={course.modules && course.modules.length > 0 ? "mt-3" : ""}>
+              <div className={course.modules && course.modules.length > 0 ? "mt-2" : ""}>
                 <div className="font-bold underline text-xs text-black mb-1">Practical:</div>
-                <ol className="list-decimal pl-5 space-y-1 text-xs text-black">
+                <ol className="list-decimal pl-5 space-y-0.5 text-xs text-black">
                   {course.experiments.map((exp, idx) => (
                     <li key={idx} className="text-justify">{exp.name}{exp.hours ? ` (${exp.hours} Hours)` : ''}</li>
                   ))}
@@ -1318,31 +1337,27 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
         {/* Learning Resources (ONLY for Theory and TCP) */}
         {!isPractical && (
           <div className="section-block">
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Learning Resources
             </div>
-            <div className="h-2" />
 
             {(course.textBooks && course.textBooks.length > 0) && (
               <>
-                <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+                <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
                   Text Book
                 </div>
-                <div className="h-1" />
-                <ul className="list-disc pl-5 space-y-1 text-xs text-black">
+                <ul className="list-disc pl-5 space-y-0.5 text-xs text-black">
                   {(course.textBooks || []).map((b, idx) => (
                     <li key={idx} className="text-justify">{formatCitation(b)}</li>
                   ))}
                 </ul>
-                <div className="h-2" />
               </>
             )}
 
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Reference Books &amp; web resources
             </div>
-            <div className="h-1" />
-            <ul className="list-disc pl-5 space-y-1 text-xs text-black">
+            <ul className="list-disc pl-5 space-y-0.5 text-xs text-black">
               {(course.referenceBooks || []).map((b, idx) => (
                 <li key={idx} className="text-justify">{formatCitation(b)}</li>
               ))}
@@ -1371,10 +1386,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
         {/* Course Contents and Lecture Schedule (ONLY for Theory and TCP) */}
         {!isPractical && (scheduleItems.length > 0 || (course.modules && course.modules.length > 0)) && (
           <div className="section-block">
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Course Contents and Lecture Schedule
             </div>
-            <div className="h-2" />
 
             {isBajaj ? (
               <table className="w-full border-collapse border border-black mb-0 text-xs">
@@ -1386,15 +1400,24 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                   </tr>
                 </thead>
                 <tbody>
-                  {scheduleItems.map((item, idx) => (
-                    <tr key={idx} className="border-b border-black">
-                      <td className="border border-black p-1.5 text-center font-semibold">{item.moduleNo || ''}</td>
-                      <td className="border border-black p-1.5 text-left">{item.topic || ''}</td>
-                      <td className="border border-black p-1.5 text-center">
-                        {item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : ''}
-                      </td>
-                    </tr>
-                  ))}
+                  {scheduleItems.map((item, idx) => {
+                    const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
+                    let periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+                    if (isHeader && (!periodDisplay || periodDisplay === '0')) {
+                      const subItems = scheduleItems.filter(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`));
+                      const subSum = subItems.reduce((acc, s) => acc + (Number(s.periods) || 0), 0);
+                      if (subSum > 0) periodDisplay = String(subSum);
+                    }
+                    return (
+                      <tr key={idx} className={`border-b border-black ${isHeader ? 'bg-slate-100/60 font-bold' : ''}`}>
+                        <td className={`border border-black p-1.5 text-center ${isHeader ? 'font-bold' : 'font-semibold'}`}>{item.moduleNo || ''}</td>
+                        <td className={`border border-black p-1.5 text-left ${isHeader ? 'font-bold' : ''}`}>{item.topic || ''}</td>
+                        <td className={`border border-black p-1.5 text-center ${isHeader ? 'font-bold' : ''}`}>
+                          {periodDisplay}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   <tr className="font-bold border-t border-black">
                     <td colSpan={2} className="border border-black p-1.5 text-center">Theory</td>
                     <td className="border border-black p-1.5 text-center">{(Number(course.L) || 0) * 14}</td>
@@ -1420,18 +1443,27 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                   </tr>
                 </thead>
                 <tbody>
-                  {scheduleItems.map((item, idx) => (
-                    <tr key={idx} className="border-b border-black">
-                      <td className="border border-black p-1.5 text-center">{item.moduleNo || ''}</td>
-                      <td className="border border-black p-1.5 text-left">{item.topic || ''}</td>
-                      <td className="border border-black p-1.5 text-center">
-                        {item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : ''}
-                      </td>
-                      <td className="border border-black p-1.5 text-center">
-                        {Array.isArray(item.coMapping) ? item.coMapping.join(', ') : (item.coMapping || '')}
-                      </td>
-                    </tr>
-                  ))}
+                  {scheduleItems.map((item, idx) => {
+                    const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
+                    let periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+                    if (isHeader && (!periodDisplay || periodDisplay === '0')) {
+                      const subItems = scheduleItems.filter(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`));
+                      const subSum = subItems.reduce((acc, s) => acc + (Number(s.periods) || 0), 0);
+                      if (subSum > 0) periodDisplay = String(subSum);
+                    }
+                    return (
+                      <tr key={idx} className={`border-b border-black ${isHeader ? 'bg-slate-100/60 font-bold' : ''}`}>
+                        <td className={`border border-black p-1.5 text-center ${isHeader ? 'font-bold' : ''}`}>{item.moduleNo || ''}</td>
+                        <td className={`border border-black p-1.5 text-left ${isHeader ? 'font-bold' : ''}`}>{item.topic || ''}</td>
+                        <td className={`border border-black p-1.5 text-center ${isHeader ? 'font-bold' : ''}`}>
+                          {periodDisplay}
+                        </td>
+                        <td className="border border-black p-1.5 text-center">
+                          {Array.isArray(item.coMapping) ? item.coMapping.join(', ') : (item.coMapping || '')}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   <tr className="font-bold">
                     <td colSpan={2} className="border border-black p-1.5 text-center">Total Periods</td>
                     <td className="border border-black p-1.5 text-center">{totalPeriods}</td>
@@ -1448,10 +1480,9 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
           const totalTcpExpHours = (course.experiments || []).reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
           return (
             <div className="section-block">
-              <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+              <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
                 List of Experiments with CO Mapping
               </div>
-              <div className="h-2" />
 
               <table className="w-full border-collapse border border-black mb-0 text-xs">
                 <thead>
@@ -1488,7 +1519,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                   )}
                 </tbody>
               </table>
-              <div className="text-[10px] text-black mt-1.5 italic leading-snug">
+              <div className="text-[10px] text-black mt-1 italic leading-snug">
                 {LAB_OBJECTIVES_LEGEND_TEXT}
               </div>
             </div>
@@ -1497,12 +1528,11 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
 
         {/* Course Designer(s): Section 6 for Practical, Course Designer(s) for Theory/TCP */}
         <div className="section-block">
-          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-1 text-black text-xs sm:text-sm w-full mb-1.5 print:bg-[#D9D9D9]">
+          <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
             Course Designer(s):
           </div>
-          <div className="h-2" />
 
-          <div className="text-xs text-black leading-relaxed space-y-1">
+          <div className="text-xs text-black leading-relaxed space-y-0.5">
             {(course.designers && course.designers.length > 0) ? (
               course.designers.map((d, idx) => {
                 const textParts = [formatDesignerName(d), d.designation, d.company, formatDesignerDepartment(d.department)].filter(Boolean).join(', ');

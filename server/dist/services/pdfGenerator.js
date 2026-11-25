@@ -1,4 +1,4 @@
-import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
+import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
 export function getDegreeProgramHeader(course) {
     let progCode = (course.programmeCode || '').toUpperCase();
     if (!progCode && course.courseCode && course.courseCode.length >= 4) {
@@ -317,11 +317,49 @@ export function buildCourseInnerHtml(course, options) {
     }).join('');
     // 4. Syllabus Modules formatting
     const modules = course.modules || [];
-    const modulesHtml = modules.map(mod => `
-    <div class="syllabus-topic" style="margin-bottom: 4px; line-height: 1.35; text-align: justify;">
-      <strong>${mod.mainTopic}:</strong> ${Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}
+    let scheduleItems = course.lectureScheduleItems || [];
+    if (scheduleItems.length === 0 && modules.length > 0) {
+        // Generate schedule items from modules if not pre-populated
+        scheduleItems = [];
+        modules.forEach((mod, modIdx) => {
+            const modNo = String(mod.moduleNo || modIdx + 1);
+            if (mod.subtopics && mod.subtopics.length > 0) {
+                const totalModPeriods = Number(mod.periods) || 5;
+                const perTopic = Math.max(1, Math.floor(totalModPeriods / mod.subtopics.length));
+                mod.subtopics.forEach((sub, sIdx) => {
+                    scheduleItems.push({
+                        moduleNo: modNo,
+                        topic: sIdx === 0 ? `${mod.mainTopic}: ${sub}` : sub,
+                        periods: sIdx === mod.subtopics.length - 1 ? totalModPeriods - (perTopic * (mod.subtopics.length - 1)) : perTopic,
+                    });
+                });
+            }
+            else {
+                scheduleItems.push({
+                    moduleNo: modNo,
+                    topic: mod.mainTopic,
+                    periods: Number(mod.periods) || 5,
+                });
+            }
+        });
+    }
+    const modulesHtml = modules.map((mod, idx) => {
+        const heading = formatModuleHeading(mod, idx);
+        const totalLectureHours = Number(course.L) ? Number(course.L) * 15 : undefined;
+        const calculatedHours = calculateModuleHours(mod, scheduleItems, totalLectureHours, modules.length);
+        const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+        return `
+    <div class="syllabus-module-block" style="margin-bottom: 6px; line-height: 1.35;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; font-weight: bold; font-size: 11pt; margin-bottom: 2px;">
+        <span>${heading}</span>
+        ${hoursText ? `<span style="text-align: right; white-space: nowrap; margin-left: 8px;">${hoursText}</span>` : ''}
+      </div>
+      <div class="syllabus-topic" style="text-align: justify; font-size: 11pt;">
+        ${Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}
+      </div>
     </div>
-  `).join('');
+  `;
+    }).join('');
     // Helper for experiment objectives (e.g. 1, 3)
     const getExperimentObjectives = (exp) => {
         if (exp.objectiveNos && exp.objectiveNos.length > 0) {
@@ -422,44 +460,29 @@ export function buildCourseInnerHtml(course, options) {
         const t = formatNptel(w);
         return t ? `<li>${t}</li>` : '';
     }).filter(Boolean).join('');
-    // 6. Lecture Schedule Items
-    let scheduleItems = course.lectureScheduleItems || [];
-    if (scheduleItems.length === 0 && modules.length > 0) {
-        // Generate schedule items from modules if not pre-populated
-        scheduleItems = [];
-        modules.forEach((mod, modIdx) => {
-            const modNo = String(mod.moduleNo || modIdx + 1);
-            if (mod.subtopics && mod.subtopics.length > 0) {
-                const totalModPeriods = Number(mod.periods) || 5;
-                const perTopic = Math.max(1, Math.floor(totalModPeriods / mod.subtopics.length));
-                mod.subtopics.forEach((sub, sIdx) => {
-                    scheduleItems.push({
-                        moduleNo: modNo,
-                        topic: sIdx === 0 ? `${mod.mainTopic}: ${sub}` : sub,
-                        periods: sIdx === mod.subtopics.length - 1 ? totalModPeriods - (perTopic * (mod.subtopics.length - 1)) : perTopic,
-                    });
-                });
-            }
-            else {
-                scheduleItems.push({
-                    moduleNo: modNo,
-                    topic: mod.mainTopic,
-                    periods: Number(mod.periods) || 5,
-                });
-            }
-        });
-    }
     let totalPeriods = 0;
     const scheduleRowsHtml = scheduleItems.map(item => {
-        const p = Number(item.periods) || 0;
-        totalPeriods += p;
-        const periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+        const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
+        let p = Number(item.periods) || 0;
+        let periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+        if (isHeader && (!periodDisplay || periodDisplay === '0')) {
+            const subItems = scheduleItems.filter(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`));
+            const subSum = subItems.reduce((acc, s) => acc + (Number(s.periods) || 0), 0);
+            if (subSum > 0)
+                periodDisplay = String(subSum);
+        }
+        if (!isHeader) {
+            totalPeriods += p;
+        }
+        else if (!scheduleItems.some(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`))) {
+            totalPeriods += p;
+        }
         const coDisplay = Array.isArray(item.coMapping) ? item.coMapping.join(', ') : (item.coMapping || '');
         return `
-      <tr>
-        <td class="center">${item.moduleNo || ''}</td>
-        <td class="left">${item.topic || ''}</td>
-        <td class="center">${periodDisplay}</td>
+      <tr class="${isHeader ? 'font-bold' : ''}">
+        <td class="center ${isHeader ? 'font-bold' : ''}">${item.moduleNo || ''}</td>
+        <td class="left ${isHeader ? 'font-bold' : ''}">${item.topic || ''}</td>
+        <td class="center ${isHeader ? 'font-bold' : ''}">${periodDisplay}</td>
         <td class="center">${coDisplay}</td>
       </tr>
     `;
@@ -834,14 +857,25 @@ export function buildCourseInnerHtml(course, options) {
   <!-- ==================== BAJAJ SYLLABUS, RESOURCES & SCHEDULE ==================== -->
   <div class="line-space"></div>
   <div class="gray-banner">Syllabus</div>
-  <div class="line-space"></div>
 
-  <div style="font-weight: bold; margin-bottom: 4px;">Theory (${(Number(course.L) || 0) * 14} Hours):</div>
-  ${(course.modules || []).map(mod => `
-    <div class="section-p" style="margin-bottom: 4px;">
-      <b>${mod.mainTopic}:</b> ${Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}${mod.periods ? ` <b>[${mod.periods} Hours]</b>` : ''}
+  <div style="font-weight: bold; margin-top: 4px; margin-bottom: 4px;">Theory (${(Number(course.L) || 0) * 14} Hours):</div>
+  ${(course.modules || []).map((mod, idx) => {
+        const heading = formatModuleHeading(mod, idx);
+        const totalTheoryHours = Number(course.L) ? Number(course.L) * 14 : undefined;
+        const calculatedHours = calculateModuleHours(mod, scheduleItems, totalTheoryHours, (course.modules || []).length);
+        const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+        return `
+    <div class="syllabus-module-block" style="margin-bottom: 6px; line-height: 1.35;">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; font-weight: bold; font-size: 11pt; margin-bottom: 2px;">
+        <span>${heading}</span>
+        ${hoursText ? `<span style="text-align: right; white-space: nowrap; margin-left: 8px;">${hoursText}</span>` : ''}
+      </div>
+      <div class="section-p" style="text-align: justify; font-size: 11pt;">
+        ${Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''}
+      </div>
     </div>
-  `).join('')}
+  `;
+    }).join('')}
   <div style="text-align: right; font-weight: bold; margin-top: 4px; margin-bottom: 8px;">Total Theory: ${(Number(course.L) || 0) * 14} Hours</div>
 
   <div style="font-weight: bold; margin-top: 8px; margin-bottom: 4px;">Practical Experiments: (${(Number(course.P) || 0) * 14} Hours)</div>
@@ -905,17 +939,14 @@ export function buildCourseInnerHtml(course, options) {
 
   <!-- Syllabus -->
   <div class="gray-banner">Syllabus</div>
-  <div class="line-space"></div>
 
   ${modulesHtml}
 
   ${isTcp && experimentsList.length > 0 ? `
-  <div style="font-size: 11pt; font-weight: bold; text-decoration: underline; margin-bottom: 6px;">Practical:</div>
-  <div class="line-space-sm"></div>
+  <div style="font-size: 11pt; font-weight: bold; text-decoration: underline; margin-bottom: 4px; margin-top: 4px;">Practical:</div>
   <div class="section-p">
     ${experimentsList.map(e => `${e.slNo || ''}. ${e.name || ''}${e.hours ? ` (${e.hours} Hours)` : ''}`).join('; ')}
   </div>
-  <div class="line-space"></div>
   ` : ''}
 
   <!-- Learning Resources -->
@@ -953,7 +984,6 @@ export function buildCourseInnerHtml(course, options) {
   ${(scheduleItems.length > 0 || modules.length > 0) ? `
   <!-- 7. Course Contents and Lecture Schedule -->
   <div class="gray-banner">Course Contents and Lecture Schedule</div>
-  <div class="line-space"></div>
 
   <table>
     <thead>
@@ -1004,7 +1034,6 @@ export function buildCourseInnerHtml(course, options) {
 
   <!-- Course Designer(s) -->
   <div class="gray-banner">Course Designer(s):</div>
-  <div class="line-space"></div>
 
   <div class="section-p">
     ${designersHtml}
@@ -1030,11 +1059,11 @@ const COMMON_PDF_STYLES = `
     padding: 0;
   }
   .line-space {
-    height: 8px;
+    height: 4px;
     clear: both;
   }
   .line-space-sm {
-    height: 5px;
+    height: 3px;
     clear: both;
   }
   .plain-heading {

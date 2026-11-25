@@ -15,7 +15,7 @@ import {
   VerticalMergeType,
   UnderlineType,
 } from 'docx';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
 import { getDegreeProgramHeader } from './pdfGenerator.js';
 
 // Table cell borders helper: clean single solid borders
@@ -24,6 +24,13 @@ const cellBorders = {
   bottom: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
   left: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
   right: { style: BorderStyle.SINGLE, size: 4, color: '000000' },
+};
+
+const cellNoBorders = {
+  top: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  bottom: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  left: { style: BorderStyle.NONE, size: 0, color: 'auto' },
+  right: { style: BorderStyle.NONE, size: 0, color: 'auto' },
 };
 
 function createText(text: string, options: { bold?: boolean; size?: number; font?: string; italics?: boolean } = {}) {
@@ -905,6 +912,31 @@ export function buildCourseDocxElements(
   const modulesList = course.modules || [];
   const experimentsList = course.experiments || [];
 
+  let scheduleItems = course.lectureScheduleItems || [];
+  if (scheduleItems.length === 0 && modulesList.length > 0) {
+    scheduleItems = [];
+    modulesList.forEach((mod, modIdx) => {
+      const modNo = String(mod.moduleNo || modIdx + 1);
+      if (mod.subtopics && mod.subtopics.length > 0) {
+        const totalModPeriods = Number(mod.periods) || 5;
+        const perTopic = Math.max(1, Math.floor(totalModPeriods / mod.subtopics.length));
+        mod.subtopics.forEach((sub, sIdx) => {
+          scheduleItems.push({
+            moduleNo: modNo,
+            topic: sIdx === 0 ? `${mod.mainTopic}: ${sub}` : sub,
+            periods: sIdx === mod.subtopics.length - 1 ? totalModPeriods - (perTopic * (mod.subtopics.length - 1)) : perTopic,
+          });
+        });
+      } else {
+        scheduleItems.push({
+          moduleNo: modNo,
+          topic: mod.mainTopic,
+          periods: Number(mod.periods) || 5,
+        });
+      }
+    });
+  }
+
   if (isPractical) {
     // Practical: 5. List of Experiments directly follows Assessment Pattern (NO Learning Resources)
     children.push(createLineSpace());
@@ -1026,37 +1058,73 @@ export function buildCourseDocxElements(
   } else if (isBajaj) {
     // ==================== BAJAJ SYLLABUS & RESOURCES ====================
     children.push(createShadedBanner('Syllabus'));
-    children.push(createLineSpace());
 
     // Theory Component
     children.push(new Paragraph({
-      spacing: { before: 40, after: 40 },
+      spacing: { before: 40, after: 20 },
       children: [createText(`Theory (${(Number(course.L) || 0) * 14} Hours):`, { bold: true })],
     }));
 
     if (modulesList.length > 0) {
-      modulesList.forEach(mod => {
-        const modHours = mod.periods ? ` [${mod.periods} Hours]` : '';
-        children.push(new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          spacing: { before: 20, after: 40 },
-          children: [
-            createText(`${mod.mainTopic}: `, { bold: true }),
-            createText(Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''),
-            ...(modHours ? [createText(modHours, { bold: true })] : []),
+      modulesList.forEach((mod, idx) => {
+        const heading = formatModuleHeading(mod, idx);
+        const totalTheoryHours = Number(course.L) ? Number(course.L) * 14 : undefined;
+        const calculatedHours = calculateModuleHours(mod, scheduleItems, totalTheoryHours, modulesList.length);
+        const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: cellNoBorders,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 75, type: WidthType.PERCENTAGE },
+                  borders: cellNoBorders,
+                  margins: { top: 30, bottom: 10, left: 0, right: 0 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 10, after: 10 },
+                      children: [createText(heading, { bold: true, size: 22 })],
+                    }),
+                  ],
+                }),
+                new TableCell({
+                  width: { size: 25, type: WidthType.PERCENTAGE },
+                  borders: cellNoBorders,
+                  margins: { top: 30, bottom: 10, left: 0, right: 0 },
+                  children: [
+                    new Paragraph({
+                      alignment: AlignmentType.RIGHT,
+                      spacing: { before: 10, after: 10 },
+                      children: [createText(hoursText, { bold: true, size: 22 })],
+                    }),
+                  ],
+                }),
+              ],
+            }),
           ],
         }));
+
+        const subtopicsText = Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : '';
+        if (subtopicsText) {
+          children.push(new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            spacing: { before: 10, after: 30 },
+            children: [createText(subtopicsText, { size: 22 })],
+          }));
+        }
       });
       children.push(new Paragraph({
         alignment: AlignmentType.RIGHT,
-        spacing: { before: 40, after: 60 },
+        spacing: { before: 30, after: 40 },
         children: [createText(`Total Theory: ${(Number(course.L) || 0) * 14} Hours`, { bold: true })],
       }));
     }
 
     // Practical Experiments Component
     children.push(new Paragraph({
-      spacing: { before: 80, after: 40 },
+      spacing: { before: 60, after: 20 },
       children: [createText(`Practical Experiments: (${(Number(course.P) || 0) * 14} Hours)`, { bold: true })],
     }));
 
@@ -1064,7 +1132,7 @@ export function buildCourseDocxElements(
       experimentsList.forEach((exp, idx) => {
         children.push(new Paragraph({
           indent: { left: 360, hanging: 240 },
-          spacing: { before: 30, after: 30 },
+          spacing: { before: 20, after: 20 },
           alignment: AlignmentType.JUSTIFIED,
           children: [
             createText(`${idx + 1}.  ${exp.name || ''}${exp.hours ? ` (${exp.hours})` : ''}`),
@@ -1073,20 +1141,19 @@ export function buildCourseDocxElements(
       });
       children.push(new Paragraph({
         alignment: AlignmentType.RIGHT,
-        spacing: { before: 40, after: 60 },
+        spacing: { before: 30, after: 40 },
         children: [createText(`Total: ${((Number(course.L) || 0) + (Number(course.P) || 0)) * 14} Hours`, { bold: true })],
       }));
     }
-    children.push(createLineSpace());
 
     // Reference Books & Web Resources
     children.push(createShadedBanner('Reference Books & web resources'));
-    children.push(createLineSpace());
 
     (course.referenceBooks || []).forEach(b => {
       children.push(new Paragraph({
         bullet: { level: 0 },
         alignment: AlignmentType.JUSTIFIED,
+        spacing: { before: 20, after: 20 },
         children: [createText(formatCitation(b))],
       }));
     });
@@ -1100,33 +1167,70 @@ export function buildCourseDocxElements(
         children.push(new Paragraph({
           bullet: { level: 0 },
           alignment: AlignmentType.JUSTIFIED,
+          spacing: { before: 20, after: 20 },
           children: [createText(text)],
         }));
       });
     }
-    children.push(createLineSpace());
   } else {
     // ==================== PAGE 2 (THEORY & TCP) ====================
     children.push(createShadedBanner('Syllabus'));
-    children.push(createLineSpace());
 
     if (modulesList.length > 0) {
-      modulesList.forEach(mod => {
-        children.push(new Paragraph({
-          alignment: AlignmentType.JUSTIFIED,
-          spacing: { before: 20, after: 40 },
-          children: [
-            createText(`${mod.mainTopic}: `, { bold: true }),
-            createText(Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : ''),
+      modulesList.forEach((mod, idx) => {
+        const heading = formatModuleHeading(mod, idx);
+        const totalLectureHours = Number(course.L) ? Number(course.L) * 15 : undefined;
+        const calculatedHours = calculateModuleHours(mod, scheduleItems, totalLectureHours, modulesList.length);
+        const hoursText = calculatedHours > 0 ? `${calculatedHours} Hours` : '';
+
+        children.push(new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: cellNoBorders,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 75, type: WidthType.PERCENTAGE },
+                  borders: cellNoBorders,
+                  margins: { top: 30, bottom: 10, left: 0, right: 0 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 10, after: 10 },
+                      children: [createText(heading, { bold: true, size: 22 })],
+                    }),
+                  ],
+                }),
+                new TableCell({
+                  width: { size: 25, type: WidthType.PERCENTAGE },
+                  borders: cellNoBorders,
+                  margins: { top: 30, bottom: 10, left: 0, right: 0 },
+                  children: [
+                    new Paragraph({
+                      alignment: AlignmentType.RIGHT,
+                      spacing: { before: 10, after: 10 },
+                      children: [createText(hoursText, { bold: true, size: 22 })],
+                    }),
+                  ],
+                }),
+              ],
+            }),
           ],
         }));
+
+        const subtopicsText = Array.isArray(mod.subtopics) ? mod.subtopics.join(' – ') : '';
+        if (subtopicsText) {
+          children.push(new Paragraph({
+            alignment: AlignmentType.JUSTIFIED,
+            spacing: { before: 10, after: 30 },
+            children: [createText(subtopicsText, { size: 22 })],
+          }));
+        }
       });
-      children.push(createLineSpace());
     }
 
     if (isTcp && experimentsList.length > 0) {
       children.push(new Paragraph({
-        spacing: { before: 80, after: 60 },
+        spacing: { before: 60, after: 40 },
         children: [
           new TextRun({
             text: 'Practical:',
@@ -1141,14 +1245,13 @@ export function buildCourseDocxElements(
       experimentsList.forEach((exp, idx) => {
         children.push(new Paragraph({
           indent: { left: 360, hanging: 240 },
-          spacing: { before: 30, after: 30 },
+          spacing: { before: 20, after: 20 },
           alignment: AlignmentType.JUSTIFIED,
           children: [
             createText(`${idx + 1}.  ${exp.name || ''}${exp.hours ? ` (${exp.hours} Hours)` : ''}`),
           ],
         }));
       });
-      children.push(createLineSpace());
     }
 
     if (modulesList.length === 0 && experimentsList.length === 0) {
@@ -1156,12 +1259,10 @@ export function buildCourseDocxElements(
         alignment: AlignmentType.JUSTIFIED,
         children: [createText('No syllabus topics or laboratory experiments added yet.', { italics: true })],
       }));
-      children.push(createLineSpace());
     }
 
     // 6. Learning Resources
     children.push(createShadedBanner('Learning Resources'));
-    children.push(createLineSpace());
 
     if (course.textBooks && course.textBooks.length > 0) {
       children.push(createShadedBanner('Text Book'));
@@ -1208,32 +1309,7 @@ export function buildCourseDocxElements(
   }
 
   // ==================== PAGE 3 ====================
-  let scheduleItems = course.lectureScheduleItems || [];
-  if (scheduleItems.length === 0 && (course.modules || []).length > 0) {
-    scheduleItems = [];
-    (course.modules || []).forEach((mod, modIdx) => {
-      const modNo = String(mod.moduleNo || modIdx + 1);
-      if (mod.subtopics && mod.subtopics.length > 0) {
-        const totalModPeriods = Number(mod.periods) || 5;
-        const perTopic = Math.max(1, Math.floor(totalModPeriods / mod.subtopics.length));
-        mod.subtopics.forEach((sub, sIdx) => {
-          scheduleItems.push({
-            moduleNo: modNo,
-            topic: sIdx === 0 ? `${mod.mainTopic}: ${sub}` : sub,
-            periods: sIdx === mod.subtopics.length - 1 ? totalModPeriods - (perTopic * (mod.subtopics.length - 1)) : perTopic,
-          });
-        });
-      } else {
-        scheduleItems.push({
-          moduleNo: modNo,
-          topic: mod.mainTopic,
-          periods: Number(mod.periods) || 5,
-        });
-      }
-    });
-  }
-
-    if (!isPractical) {
+  if (!isPractical) {
     const hasSchedule = scheduleItems.length > 0 || (course.modules || []).length > 0;
     let page3HasContent = false;
 
@@ -1254,12 +1330,18 @@ export function buildCourseDocxElements(
         schedRows.push(bjSchedHeaderRow);
 
         scheduleItems.forEach(item => {
-          const periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+          const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
+          let periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+          if (isHeader && (!periodDisplay || periodDisplay === '0')) {
+            const subItems = scheduleItems.filter(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`));
+            const subSum = subItems.reduce((acc, s) => acc + (Number(s.periods) || 0), 0);
+            if (subSum > 0) periodDisplay = String(subSum);
+          }
           schedRows.push(new TableRow({
             children: [
-              createCell(item.moduleNo || '', { widthPercent: 10, align: AlignmentType.CENTER }),
-              createCell(item.topic || '', { widthPercent: 72 }),
-              createCell(periodDisplay, { widthPercent: 18, align: AlignmentType.CENTER }),
+              createCell(item.moduleNo || '', { bold: isHeader, widthPercent: 10, align: AlignmentType.CENTER }),
+              createCell(item.topic || '', { bold: isHeader, widthPercent: 72 }),
+              createCell(periodDisplay, { bold: isHeader, widthPercent: 18, align: AlignmentType.CENTER }),
             ],
           }));
         });
@@ -1297,15 +1379,25 @@ export function buildCourseDocxElements(
         let totalPeriods = 0;
         schedRows.push(schedHeaderRow);
         scheduleItems.forEach(item => {
-          const p = Number(item.periods) || 0;
-          totalPeriods += p;
-          const periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+          const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
+          let p = Number(item.periods) || 0;
+          let periodDisplay = item.periods !== undefined && item.periods !== null && item.periods !== '' ? String(item.periods) : '';
+          if (isHeader && (!periodDisplay || periodDisplay === '0')) {
+            const subItems = scheduleItems.filter(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`));
+            const subSum = subItems.reduce((acc, s) => acc + (Number(s.periods) || 0), 0);
+            if (subSum > 0) periodDisplay = String(subSum);
+          }
+          if (!isHeader) {
+            totalPeriods += p;
+          } else if (!scheduleItems.some(s => (s.moduleNo || '').trim().startsWith(`${item.moduleNo}.`))) {
+            totalPeriods += p;
+          }
           const coDisplay = Array.isArray(item.coMapping) ? item.coMapping.join(', ') : (item.coMapping || '');
           schedRows.push(new TableRow({
             children: [
-              createCell(item.moduleNo || '', { widthPercent: 12, align: AlignmentType.CENTER }),
-              createCell(item.topic || '', { widthPercent: 58 }),
-              createCell(periodDisplay, { widthPercent: 14, align: AlignmentType.CENTER }),
+              createCell(item.moduleNo || '', { bold: isHeader, widthPercent: 12, align: AlignmentType.CENTER }),
+              createCell(item.topic || '', { bold: isHeader, widthPercent: 58 }),
+              createCell(periodDisplay, { bold: isHeader, widthPercent: 14, align: AlignmentType.CENTER }),
               createCell(coDisplay, { widthPercent: 16, align: AlignmentType.CENTER }),
             ],
           }));

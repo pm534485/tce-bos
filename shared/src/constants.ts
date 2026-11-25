@@ -283,6 +283,63 @@ export const DESIGNER_DEPARTMENT_OPTIONS = [
   'Department of English',
 ] as const;
 
+/**
+ * Standardize module heading title to ensure consistent numbering and bold formatting.
+ * e.g. "MOSFET Physics" -> "Module 1: MOSFET Physics"
+ */
+export function formatModuleHeading(mod: { moduleNo?: number | string; mainTopic?: string }, index = 0): string {
+  const modNo = mod?.moduleNo !== undefined && mod?.moduleNo !== null && String(mod.moduleNo).trim() !== ''
+    ? String(mod.moduleNo).trim()
+    : String(index + 1);
+  const rawTopic = (mod?.mainTopic || `Module ${modNo}`).trim();
+  if (/^module\s+\d+/i.test(rawTopic) || /^\d+[\.\:]\s*/.test(rawTopic)) {
+    return rawTopic;
+  }
+  return `Module ${modNo}: ${rawTopic}`;
+}
+
+/**
+ * Calculates total allocated lecture periods/hours for a given module from lecture schedule items or module definition.
+ */
+export function calculateModuleHours(
+  mod: { moduleNo?: number | string; periods?: number | string },
+  scheduleItems?: Array<{ moduleNo?: string; periods?: number | string }>,
+  totalLectureHours?: number,
+  totalModulesCount?: number
+): number {
+  const modNoStr = String(mod?.moduleNo || '').trim();
+
+  // 1. From lecture schedule subtopics (e.g. 1.1, 1.2...)
+  if (scheduleItems && scheduleItems.length > 0 && modNoStr) {
+    const subItems = scheduleItems.filter(item => {
+      const itemNo = (item.moduleNo || '').trim();
+      return itemNo.startsWith(`${modNoStr}.`);
+    });
+    if (subItems.length > 0) {
+      const sum = subItems.reduce((acc, curr) => acc + (Number(curr.periods) || 0), 0);
+      if (sum > 0) return sum;
+    }
+
+    // Direct module header item (e.g. "1")
+    const directItem = scheduleItems.find(item => (item.moduleNo || '').trim() === modNoStr);
+    if (directItem && Number(directItem.periods) > 0) {
+      return Number(directItem.periods);
+    }
+  }
+
+  // 2. Direct periods property on the module
+  if (mod?.periods !== undefined && mod?.periods !== null && Number(mod.periods) > 0) {
+    return Number(mod.periods);
+  }
+
+  // 3. Fallback: Total lecture hours / module count
+  if (totalLectureHours && totalLectureHours > 0 && totalModulesCount && totalModulesCount > 0) {
+    return Math.round(totalLectureHours / totalModulesCount);
+  }
+
+  return 0;
+}
+
 export function getProgrammesForDepartment(dept?: string): ProgrammeCode[] {
   if (!dept) return PROGRAMME_CODES;
   const map: Record<string, string[]> = {

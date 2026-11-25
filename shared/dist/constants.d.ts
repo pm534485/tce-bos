@@ -18,6 +18,24 @@ export declare function formatDesignerName(designer: {
  */
 export declare function formatDesignerDepartment(dept?: string): string;
 export declare const DESIGNER_DEPARTMENT_OPTIONS: readonly ["Department of ECE", "Department of CSE", "Department of EEE", "Department of IT", "Department of Mech", "Department of Civil", "Department of AIML", "Department of CSBS", "Department of CA", "Department of Data Science", "Department of Mechatronics", "Department of FT", "Department of Mathematics", "Department of Physics", "Department of Chemistry", "Department of English"];
+/**
+ * Standardize module heading title to ensure consistent numbering and bold formatting.
+ * e.g. "MOSFET Physics" -> "Module 1: MOSFET Physics"
+ */
+export declare function formatModuleHeading(mod: {
+    moduleNo?: number | string;
+    mainTopic?: string;
+}, index?: number): string;
+/**
+ * Calculates total allocated lecture periods/hours for a given module from lecture schedule items or module definition.
+ */
+export declare function calculateModuleHours(mod: {
+    moduleNo?: number | string;
+    periods?: number | string;
+}, scheduleItems?: Array<{
+    moduleNo?: string;
+    periods?: number | string;
+}>, totalLectureHours?: number, totalModulesCount?: number): number;
 export declare function getProgrammesForDepartment(dept?: string): ProgrammeCode[];
 export declare function getDepartmentForProgramme(code?: string): string;
 /**
