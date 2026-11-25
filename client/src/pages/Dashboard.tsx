@@ -38,7 +38,7 @@ export const Dashboard: React.FC = () => {
     return localStorage.getItem('tce_hide_banner') !== 'true';
   });
 
-  const [adminScope, setAdminScope] = useState<'all' | 'mine'>('all');
+  const [scope, setScope] = useState<'all' | 'dept' | 'mine'>('all');
   const [showTypeModal, setShowTypeModal] = useState(false);
 
   const handleSelectType = (type: CourseType) => {
@@ -48,14 +48,16 @@ export const Dashboard: React.FC = () => {
 
   useEffect(() => {
     loadCourses();
-  }, [user, adminScope]);
+  }, [user, scope]);
 
   async function loadCourses() {
     try {
       setLoading(true);
-      const params: Record<string, string | number> | undefined =
-        user?.role === 'ADMIN' && adminScope === 'mine' ? { scope: 'mine' } : undefined;
-      const data = await api.getCourses(params);
+      const params: Record<string, string | number> = {};
+      if (scope && scope !== 'all') {
+        params.scope = scope;
+      }
+      const data = await api.getCourses(Object.keys(params).length > 0 ? params : undefined);
       setCourses(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load courses:', err);
@@ -254,18 +256,19 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2 w-full sm:w-auto">
-          {/* Admin Scope Filter */}
-          {user?.role === 'ADMIN' && (
-            <select
-              value={adminScope}
-              onChange={e => setAdminScope(e.target.value as any)}
-              className="px-3 py-2 border border-amber-300 bg-amber-50 rounded-lg text-xs font-semibold text-amber-900 focus:ring-2 focus:ring-[#7B1113]"
-              title="Admin Scope Filter"
-            >
-              <option value="all">Institutional View (All Syllabi)</option>
-              <option value="mine">My Authored Syllabi Only</option>
-            </select>
-          )}
+          {/* Universal Scope Filter */}
+          <select
+            value={scope}
+            onChange={e => setScope(e.target.value as any)}
+            className="px-3 py-2 border border-sky-300 bg-sky-50/70 rounded-lg text-xs font-bold text-sky-950 focus:ring-2 focus:ring-[#7B1113] cursor-pointer"
+            title="Filter which syllabi to view"
+          >
+            <option value="all">All Syllabi (All Departments)</option>
+            {user?.department && (
+              <option value="dept">{user.department} Only</option>
+            )}
+            <option value="mine">My Authored Only</option>
+          </select>
 
           {/* Status Filter */}
           <select
@@ -390,16 +393,17 @@ export const Dashboard: React.FC = () => {
                 {/* Card Footer Actions */}
                 <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                   <span className="font-semibold text-slate-600">Semester {c.semester}</span>
-                  <div className="flex items-center space-x-1">
+                  <div className="flex items-center space-x-1.5">
                     <button
                       onClick={e => {
                         e.stopPropagation();
                         navigate(`/courses/${c._id}`);
                       }}
-                      title="Edit syllabus"
-                      className="p-1 text-slate-400 hover:text-sky-700 hover:bg-sky-50 rounded transition-colors"
+                      title="Edit this syllabus in Course Wizard"
+                      className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 hover:border-sky-300 font-bold text-xs shadow-2xs transition-all cursor-pointer active:scale-95"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Edit Syllabus</span>
                     </button>
                     {(c.status === 'APPROVED' || c.status === 'FINALIZED') && (
                       <button

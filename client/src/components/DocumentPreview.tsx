@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
-import { Download, FileText, Printer, Loader2, AlertCircle } from 'lucide-react';
+import { Download, FileText, Printer, Loader2, AlertCircle, Edit3 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -11,6 +11,7 @@ interface DocumentPreviewProps {
     bosMeetingText?: string;
     academicCouncilText?: string;
   };
+  onEdit?: () => void;
 }
 
 export function getDegreeProgramHeader(course: Course): string {
@@ -58,7 +59,7 @@ export function getDegreeProgramHeader(course: Course): string {
   return `${degree} Degree Program ${acadYear}`;
 }
 
-export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footerConfig }) => {
+export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footerConfig, onEdit }) => {
   const { user } = useAuth();
   const [downloadingFormat, setDownloadingFormat] = useState<'docx' | 'pdf' | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
@@ -637,6 +638,19 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
           </span>
         </div>
         <div className="flex items-center space-x-2">
+          {course._id && (
+            <button
+              onClick={() => {
+                if (onEdit) onEdit();
+                else window.location.href = `/courses/${course._id}`;
+              }}
+              className="glass-btn inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-sky-800 bg-sky-50 border border-sky-300 hover:bg-sky-100 transition-all cursor-pointer shadow-xs"
+              title="Edit this syllabus in Course Wizard"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-sky-600" />
+              <span>Edit Syllabus</span>
+            </button>
+          )}
           <button
             onClick={() => handleDownload('docx')}
             disabled={downloadingFormat !== null}

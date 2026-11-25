@@ -72,6 +72,8 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response): Promise<v
         if (userConditions.length > 0) {
           andConditions.push({ $or: userConditions });
         }
+      } else if (scope === 'all') {
+        // Institutional view: all courses
       } else {
         // By default on Dashboard: Show ONLY courses belonging to that coordinator's department!
         // Decided strictly by the department chosen on page 1 of course design (or its programme), NEVER by mail ID.
@@ -87,23 +89,38 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response): Promise<v
         }
       }
     } else {
-      // Regular Faculty: view courses created or designed by them
-      const userConditions: any[] = [];
-      if (userEmail) {
-        const escapedEmail = escapeRegex(userEmail);
-        userConditions.push({ createdBy: { $regex: `^${escapedEmail}$`, $options: 'i' } });
-        userConditions.push({ 'designers.email': { $regex: `^${escapedEmail}$`, $options: 'i' } });
-      }
-      if (userId) {
-        userConditions.push({ createdBy: userId });
-      }
-      if (userName) {
-        const escapedName = escapeRegex(userName);
-        userConditions.push({ 'designers.name': { $regex: `^${escapedName}$`, $options: 'i' } });
-      }
+      // Regular Faculty:
+      if (scope === 'mine') {
+        const userConditions: any[] = [];
+        if (userEmail) {
+          const escapedEmail = escapeRegex(userEmail);
+          userConditions.push({ createdBy: { $regex: `^${escapedEmail}$`, $options: 'i' } });
+          userConditions.push({ 'designers.email': { $regex: `^${escapedEmail}$`, $options: 'i' } });
+        }
+        if (userId) {
+          userConditions.push({ createdBy: userId });
+        }
+        if (userName) {
+          const escapedName = escapeRegex(userName);
+          userConditions.push({ 'designers.name': { $regex: `^${escapedName}$`, $options: 'i' } });
+        }
 
-      if (userConditions.length > 0) {
-        andConditions.push({ $or: userConditions });
+        if (userConditions.length > 0) {
+          andConditions.push({ $or: userConditions });
+        }
+      } else if (scope === 'dept') {
+        const targetDept = (req.query.department ? String(req.query.department).trim() : req.user?.department) || '';
+        if (targetDept) {
+          const deptProgs = getProgrammesForDepartment(targetDept).map(p => p.code);
+          andConditions.push({
+            $or: [
+              { department: { $regex: `^${escapeRegex(targetDept)}$`, $options: 'i' } },
+              ...(deptProgs.length > 0 ? [{ programmeCode: { $in: deptProgs } }] : []),
+            ],
+          });
+        }
+      } else {
+        // Default / scope === 'all': Allow faculty to view all courses so they can access and edit any course
       }
     }
 

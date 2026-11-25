@@ -3198,7 +3198,7 @@ export const CourseWizard: React.FC = () => {
       <div className="w-full px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-col">
         {activeTab === 'preview' ? (
           <div>
-            <DocumentPreview course={course} />
+            <DocumentPreview course={course} onEdit={() => setActiveTab('wizard')} />
           </div>
         ) : (
           <>
