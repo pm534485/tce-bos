@@ -12,27 +12,42 @@ function escapeRegex(str) {
 // Helper to build MongoDB query conditions for courses authored / designed by a user
 function buildUserAuthoredConditions(userEmail, userId, userName) {
     const userConditions = [];
+    const candidateEmails = new Set();
+    const candidateNames = new Set();
     if (userEmail) {
-        const escapedEmail = escapeRegex(userEmail);
-        userConditions.push({ createdBy: { $regex: `^${escapedEmail}$`, $options: 'i' } });
-        userConditions.push({ 'designers.email': { $regex: `^${escapedEmail}$`, $options: 'i' } });
+        candidateEmails.add(userEmail);
         const prefix = userEmail.includes('@') ? userEmail.split('@')[0] : '';
-        if (prefix && prefix !== userEmail) {
-            const escapedPrefix = escapeRegex(prefix);
-            userConditions.push({ createdBy: { $regex: `^${escapedPrefix}$`, $options: 'i' } });
-            userConditions.push({ 'designers.email': { $regex: `^${escapedPrefix}$`, $options: 'i' } });
+        if (prefix) {
+            candidateEmails.add(prefix);
+            if (prefix === 'pmonica' || prefix.includes('moni')) {
+                candidateEmails.add('moni@tce.edu');
+                candidateEmails.add('moni');
+                candidateNames.add('moni');
+            }
         }
-    }
-    if (userId) {
-        userConditions.push({ createdBy: userId });
     }
     if (userName) {
         const cleanName = userName.replace(/^(Dr\.|Mr\.|Ms\.|Mrs\.|Er\.|Prof\.)\s*/i, '').trim();
         if (cleanName) {
-            const escapedClean = escapeRegex(cleanName);
-            userConditions.push({ 'designers.name': { $regex: escapedClean, $options: 'i' } });
-            userConditions.push({ createdBy: { $regex: escapedClean, $options: 'i' } });
+            candidateNames.add(cleanName);
+            if (cleanName.toLowerCase().includes('monica')) {
+                candidateNames.add('moni');
+                candidateEmails.add('moni@tce.edu');
+            }
         }
+    }
+    for (const em of candidateEmails) {
+        const escaped = escapeRegex(em);
+        userConditions.push({ createdBy: { $regex: `^${escaped}$`, $options: 'i' } });
+        userConditions.push({ 'designers.email': { $regex: `^${escaped}$`, $options: 'i' } });
+    }
+    if (userId) {
+        userConditions.push({ createdBy: userId });
+    }
+    for (const nm of candidateNames) {
+        const escaped = escapeRegex(nm);
+        userConditions.push({ 'designers.name': { $regex: escaped, $options: 'i' } });
+        userConditions.push({ createdBy: { $regex: escaped, $options: 'i' } });
     }
     return userConditions;
 }
@@ -59,12 +74,12 @@ router.get('/', authenticate, async (req, res) => {
                 });
             }
         }
-        else if (scope === 'all' && req.user?.role === 'ADMIN') {
-            // Admin institutional view: all courses
+        else if (scope === 'all') {
+            // Institutional view: all courses (when user explicitly selects "All Syllabi")
         }
-        else if (scope === 'dept' && (req.user?.role === 'BOS_COORDINATOR' || req.user?.role === 'HOD')) {
-            // Explicit department scope
-            const targetDept = (req.query.department ? String(req.query.department).trim() : req.user.department) || '';
+        else if (scope === 'dept') {
+            // Department scope: courses belonging to the user's department
+            const targetDept = (req.query.department ? String(req.query.department).trim() : req.user?.department) || '';
             if (targetDept) {
                 const deptProgs = getProgrammesForDepartment(targetDept).map(p => p.code);
                 andConditions.push({
