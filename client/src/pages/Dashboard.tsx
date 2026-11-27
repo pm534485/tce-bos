@@ -25,6 +25,45 @@ import {
   Info,
 } from 'lucide-react';
 
+// Helper to determine if a course was made/designed by the logged-in user
+export const isMadeByCurrentUser = (c: Course, currentUser: any): boolean => {
+  if (!c || !currentUser) return false;
+  const userEmail = (currentUser.email || '').trim().toLowerCase();
+  const userId = String(currentUser.id || currentUser._id || '').trim();
+  const userName = (currentUser.name || '').trim().toLowerCase();
+  const cleanUserName = userName.replace(/^(dr\.|mr\.|ms\.|mrs\.|er\.|prof\.)\s*/i, '').trim();
+  const emailPrefix = userEmail.includes('@') ? userEmail.split('@')[0] : '';
+
+  // 1. Check createdBy
+  const createdBy = (c.createdBy || '').trim().toLowerCase();
+  if (createdBy) {
+    if (userEmail && createdBy === userEmail) return true;
+    if (userId && createdBy === userId.toLowerCase()) return true;
+    if (emailPrefix && createdBy === emailPrefix) return true;
+    if (cleanUserName && (createdBy === cleanUserName || createdBy.includes(cleanUserName) || cleanUserName.includes(createdBy))) {
+      return true;
+    }
+  }
+
+  // 2. Check designers
+  if (Array.isArray(c.designers)) {
+    for (const d of c.designers) {
+      if (!d) continue;
+      const dEmail = (d.email || '').trim().toLowerCase();
+      const dName = (d.name || '').trim().toLowerCase();
+      const cleanDName = dName.replace(/^(dr\.|mr\.|ms\.|mrs\.|er\.|prof\.)\s*/i, '').trim();
+
+      if (userEmail && dEmail === userEmail) return true;
+      if (emailPrefix && dEmail === emailPrefix) return true;
+      if (cleanUserName && (cleanDName === cleanUserName || cleanDName.includes(cleanUserName) || cleanUserName.includes(cleanDName))) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
 export const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -38,7 +77,7 @@ export const Dashboard: React.FC = () => {
     return localStorage.getItem('tce_hide_banner') !== 'true';
   });
 
-  const [scope, setScope] = useState<'all' | 'dept' | 'mine'>('all');
+  const [scope, setScope] = useState<'all' | 'mine'>('mine');
   const [showTypeModal, setShowTypeModal] = useState(false);
 
   const handleSelectType = (type: CourseType) => {
@@ -53,11 +92,8 @@ export const Dashboard: React.FC = () => {
   async function loadCourses() {
     try {
       setLoading(true);
-      const params: Record<string, string | number> = {};
-      if (scope && scope !== 'all') {
-        params.scope = scope;
-      }
-      const data = await api.getCourses(Object.keys(params).length > 0 ? params : undefined);
+      const params: Record<string, string | number> = { scope };
+      const data = await api.getCourses(params);
       setCourses(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load courses:', err);
@@ -86,10 +122,7 @@ export const Dashboard: React.FC = () => {
     }
 
     if (c.status === 'DRAFT') {
-      const userEmail = (user.email || '').trim().toLowerCase();
-      const isAuthor = (c.createdBy?.toLowerCase() === userEmail) ||
-        (Array.isArray(c.designers) && c.designers.some(d => d.email?.toLowerCase() === userEmail));
-      return isAuthor;
+      return isMadeByCurrentUser(c, user);
     }
 
     return false;
@@ -122,20 +155,13 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  // Filtered courses
-  const isBosCoord = user?.role === 'BOS_COORDINATOR';
-  const coordDept = (user?.department || '').trim().toLowerCase();
-
+  // Filtered courses - strictly display syllabi made by the logged-in user
   const courseList = Array.isArray(courses) ? courses : [];
-  const deptCourseList = isBosCoord && coordDept
-    ? courseList.filter(c => {
-        if (!c) return false;
-        const cDept = (c.department || getDepartmentForProgramme(c.programmeCode) || '').trim().toLowerCase();
-        return cDept === coordDept;
-      })
-    : courseList;
+  const userCourseList = (scope === 'all' && user?.role === 'ADMIN')
+    ? courseList
+    : courseList.filter(c => isMadeByCurrentUser(c, user));
 
-  const filteredCourses = deptCourseList.filter(c => {
+  const filteredCourses = userCourseList.filter(c => {
     if (!c) return false;
     const matchesSearch =
       (c.courseName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -145,9 +171,9 @@ export const Dashboard: React.FC = () => {
     return matchesSearch && matchesStatus && matchesType;
   });
 
-  // Summary counts
-  const draftsCount = deptCourseList.filter(c => c && c.status === 'DRAFT').length;
-  const submittedCount = deptCourseList.filter(c => c && c.status === 'SUBMITTED').length;
+  // Summary counts strictly for this user's syllabi
+  const draftsCount = userCourseList.filter(c => c && c.status === 'DRAFT').length;
+  const submittedCount = userCourseList.filter(c => c && c.status === 'SUBMITTED').length;
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 pt-3 pb-8 space-y-4">
@@ -256,19 +282,18 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2 w-full sm:w-auto">
-          {/* Universal Scope Filter */}
-          <select
-            value={scope}
-            onChange={e => setScope(e.target.value as any)}
-            className="px-3 py-2 border border-sky-300 bg-sky-50/70 rounded-lg text-xs font-bold text-sky-950 focus:ring-2 focus:ring-[#7B1113] cursor-pointer"
-            title="Filter which syllabi to view"
-          >
-            <option value="all">All Syllabi (All Departments)</option>
-            {user?.department && (
-              <option value="dept">{user.department} Only</option>
-            )}
-            <option value="mine">My Authored Only</option>
-          </select>
+          {/* Admin Scope Filter - Only available to system Administrator */}
+          {user?.role === 'ADMIN' && (
+            <select
+              value={scope}
+              onChange={e => setScope(e.target.value as any)}
+              className="px-3 py-2 border border-amber-300 bg-amber-50 rounded-lg text-xs font-semibold text-amber-900 focus:ring-2 focus:ring-[#7B1113] cursor-pointer"
+              title="Filter scope for administrator"
+            >
+              <option value="mine">My Authored Only</option>
+              <option value="all">Institutional View (All Syllabi)</option>
+            </select>
+          )}
 
           {/* Status Filter */}
           <select
