@@ -82,7 +82,7 @@ export const Dashboard: React.FC = () => {
     return localStorage.getItem('tce_hide_banner') !== 'true';
   });
 
-  const [scope, setScope] = useState<'all' | 'dept' | 'mine'>('mine');
+  const [scope, setScope] = useState<'all' | 'mine'>('mine');
   const [showTypeModal, setShowTypeModal] = useState(false);
 
   const handleSelectType = (type: CourseType) => {
@@ -160,17 +160,11 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  // Filtered courses based on selected scope
+  // Strictly display only courses authored/designed by the logged-in user
   const courseList = Array.isArray(courses) ? courses : [];
-  const userCourseList = scope === 'mine'
-    ? courseList.filter(c => isMadeByCurrentUser(c, user))
-    : scope === 'dept'
-    ? courseList.filter(c => {
-        const userDept = (user?.department || '').trim().toLowerCase();
-        const cDept = (c.department || getDepartmentForProgramme(c.programmeCode) || '').trim().toLowerCase();
-        return Boolean(userDept && cDept && userDept === cDept);
-      })
-    : courseList;
+  const userCourseList = (scope === 'all' && user?.role === 'ADMIN')
+    ? courseList
+    : courseList.filter(c => isMadeByCurrentUser(c, user));
 
   const filteredCourses = userCourseList.filter(c => {
     if (!c) return false;
@@ -293,19 +287,18 @@ export const Dashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2 w-full sm:w-auto">
-          {/* Scope Filter */}
-          <select
-            value={scope}
-            onChange={e => setScope(e.target.value as any)}
-            className="px-3 py-2 border border-sky-300 bg-sky-50/70 rounded-lg text-xs font-bold text-sky-950 focus:ring-2 focus:ring-[#7B1113] cursor-pointer"
-            title="Filter which syllabi to view"
-          >
-            <option value="mine">My Authored Only</option>
-            {user?.department && (
-              <option value="dept">{user.department} Only</option>
-            )}
-            <option value="all">All Syllabi (All Departments)</option>
-          </select>
+          {/* Admin Scope Filter - Only available to system Administrator */}
+          {user?.role === 'ADMIN' && (
+            <select
+              value={scope}
+              onChange={e => setScope(e.target.value as any)}
+              className="px-3 py-2 border border-amber-300 bg-amber-50 rounded-lg text-xs font-semibold text-amber-900 focus:ring-2 focus:ring-[#7B1113] cursor-pointer"
+              title="Filter scope for administrator"
+            >
+              <option value="mine">My Authored Only</option>
+              <option value="all">Institutional View (All Syllabi)</option>
+            </select>
+          )}
 
           {/* Status Filter */}
           <select
@@ -346,42 +339,18 @@ export const Dashboard: React.FC = () => {
           <p className="text-xs text-slate-500 mt-1 mb-4">
             {selectedStatus !== 'ALL'
               ? `You have no documents with status "${selectedStatus}".`
-              : scope === 'mine'
-              ? 'No courses personally authored by your account were found in this view.'
-              : scope === 'dept'
-              ? `No courses found in ${user?.department || 'this department'}.`
               : 'You have not saved or submitted any course syllabi yet.'}
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-4">
-            {scope === 'mine' && user?.department && (
-              <button
-                onClick={() => setScope('dept')}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-sky-600" />
-                <span>View {user.department} Syllabi</span>
-              </button>
-            )}
-            {scope !== 'all' && (
-              <button
-                onClick={() => setScope('all')}
-                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-all shadow-2xs cursor-pointer"
-              >
-                <Layers className="w-3.5 h-3.5 text-slate-500" />
-                <span>View All Syllabi</span>
-              </button>
-            )}
-            {user?.role !== "ADMIN" && (
-              <button
-                onClick={() => setShowTypeModal(true)}
-                className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#7B1113] hover:bg-[#5E0D0E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Create New Course</span>
-              </button>
-            )}
-          </div>
+          {user?.role !== "ADMIN" && (
+            <button
+              onClick={() => setShowTypeModal(true)}
+              className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#7B1113] hover:bg-[#5E0D0E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Create New Course</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

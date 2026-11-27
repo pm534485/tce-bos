@@ -85,22 +85,9 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response): Promise<v
           ],
         });
       }
-    } else if (scope === 'all') {
-      // Institutional view: all courses (when user explicitly selects "All Syllabi")
-    } else if (scope === 'dept') {
-      // Department scope: courses belonging to the user's department
-      const targetDept = (req.query.department ? String(req.query.department).trim() : req.user?.department) || '';
-      if (targetDept) {
-        const deptProgs = getProgrammesForDepartment(targetDept).map(p => p.code);
-        andConditions.push({
-          $or: [
-            { department: { $regex: `^${escapeRegex(targetDept)}$`, $options: 'i' } },
-            ...(deptProgs.length > 0 ? [{ programmeCode: { $in: deptProgs } }] : []),
-          ],
-        });
-      }
+    } else if (scope === 'all' && req.user?.role === 'ADMIN') {
+      // Institutional view: only available to system Administrator
     } else {
-      // By default on Dashboard (or scope === 'mine'):
       // Strictly show ONLY the syllabi that are made by the particular logged-in person!
       const userConditions = buildUserAuthoredConditions(userEmail, userId, userName);
       if (userConditions.length > 0) {
