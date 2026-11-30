@@ -213,6 +213,13 @@ export interface Course {
     }>;
     bosMeetingDate?: string;
     academicCouncilDate?: string;
+    editingLock?: {
+        userId?: string;
+        userName?: string;
+        userEmail?: string;
+        lockedAt?: string;
+        expiresAt?: string;
+    };
     createdAt?: string;
     updatedAt?: string;
 }

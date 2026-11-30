@@ -1643,6 +1643,14 @@ export const CourseWizard: React.FC = () => {
   // Guidelines doc viewer modal state (null = closed, string = docx public path to view)
   const [guidelinesDocOpen, setGuidelinesDocOpen] = useState<boolean>(false);
 
+  // Active editing lock held by someone else:
+  const [activeEditorLock, setActiveEditorLock] = useState<{
+    userName?: string;
+    userEmail?: string;
+    lockedAt?: string;
+    expiresAt?: string;
+  } | null>(null);
+
   // Manual custom salutation entry tracking per designer index
   const [customSalutationIndices, setCustomSalutationIndices] = useState<Record<number, boolean>>({});
 
@@ -1811,6 +1819,23 @@ export const CourseWizard: React.FC = () => {
               fetched.department = expectedDept;
             }
           }
+
+          // Check if editing lock is held by another user
+          const currentUserId = user?.id;
+          const currentUserEmail = (user?.email || '').trim().toLowerCase();
+          if (
+            fetched.editingLock &&
+            fetched.editingLock.expiresAt &&
+            new Date(fetched.editingLock.expiresAt) > new Date()
+          ) {
+            const lockEmail = (fetched.editingLock.userEmail || '').trim().toLowerCase();
+            const lockUserId = fetched.editingLock.userId;
+            const isSameUser = (lockUserId && lockUserId === currentUserId) || (lockEmail && lockEmail === currentUserEmail);
+            if (!isSameUser) {
+              setActiveEditorLock(fetched.editingLock);
+            }
+          }
+
           setCourse(fetched);
           setLastSaved(new Date());
           if (fetched.experiments && fetched.experiments.length > 0) {
@@ -1842,7 +1867,47 @@ export const CourseWizard: React.FC = () => {
       }
     }
     loadData();
-  }, [id]);
+  }, [id, user]);
+
+  // Acquire and periodically refresh editing lock if this is an existing course
+  useEffect(() => {
+    if (!id || activeEditorLock) return;
+
+    let isSubscribed = true;
+
+    const renewLock = async () => {
+      try {
+        const res = await api.acquireCourseLock(id);
+        if (!isSubscribed) return;
+        if (res.locked && res.editingLock) {
+          setActiveEditorLock(res.editingLock);
+        } else {
+          setActiveEditorLock(null);
+        }
+      } catch (err: any) {
+        if (!isSubscribed) return;
+        if (err?.message?.includes('currently being edited') || err?.message?.includes('locked')) {
+          setActiveEditorLock({ userName: 'Another faculty member' });
+        }
+      }
+    };
+
+    renewLock();
+    // Heartbeat every 45 seconds to keep the 2-minute lease active while typing
+    const heartbeat = setInterval(renewLock, 45000);
+
+    const handleBeforeUnload = () => {
+      api.releaseCourseLock(id).catch(() => {});
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      isSubscribed = false;
+      clearInterval(heartbeat);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      api.releaseCourseLock(id).catch(() => {});
+    };
+  }, [id, activeEditorLock]);
 
   // Compute live validation report
   const otherCodes = course._id
@@ -2336,7 +2401,7 @@ export const CourseWizard: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!isAutoSaveEnabled) return;
+    if (!isAutoSaveEnabled || activeEditorLock) return;
 
     if (duplicateCourse) {
       setSaveErrorMessage(`Course code ${course.courseCode || displaySubjectCode} is already registered to "${duplicateCourse.courseName}". Please choose a different sequence letter.`);
@@ -2387,10 +2452,14 @@ export const CourseWizard: React.FC = () => {
     return () => {
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     };
-  }, [course, isAutoSaveEnabled, isStep0Complete, canAutoCreateDraft, duplicateCourse]);
+  }, [course, isAutoSaveEnabled, isStep0Complete, canAutoCreateDraft, duplicateCourse, activeEditorLock]);
 
   // Handle Initial Draft Creation
   const handleSaveDraft = async (): Promise<Course | null> => {
+    if (activeEditorLock) {
+      alert(`Cannot save: This course is currently locked by ${activeEditorLock.userName || activeEditorLock.userEmail || 'another staff'}.`);
+      return null;
+    }
     if (duplicateCourse) {
       alert(`Cannot save: Course code ${course.courseCode || displaySubjectCode} is already used by "${duplicateCourse.courseName || 'Existing Course'}" (${duplicateCourse.status}). Please choose a different sequence letter.`);
       return null;
@@ -3196,6 +3265,92 @@ export const CourseWizard: React.FC = () => {
 
       {/* Main Workspace - Full width to fit all screen sizes without side margins */}
       <div className="w-full px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-col">
+        {/* Active Editor Lock Warning Banner */}
+        {activeEditorLock && (
+          <div className="mb-3 p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 shadow-sm flex items-start sm:items-center justify-between gap-3 text-amber-900 animate-in fade-in">
+            <div className="flex items-center space-x-2.5 min-w-0">
+              <div className="p-2 rounded-lg bg-amber-200/80 text-amber-900 flex-shrink-0">
+                <Lock className="w-5 h-5 text-amber-900" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+                  <span>Currently Being Edited by Another Faculty</span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">
+                    Read-Only Mode
+                  </span>
+                </h4>
+                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+                  <strong>{activeEditorLock.userName || activeEditorLock.userEmail || 'Another course designer'}</strong> is currently modifying this syllabus. Editing is locked to prevent your changes from conflicting or overwriting each other.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Check Availability</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active Editor Lock Modal Popup */}
+        {activeEditorLock && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full border-t-4 border-amber-500 overflow-hidden text-slate-800">
+              <div className="p-5 text-center">
+                <div className="w-14 h-14 mx-auto mb-3 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center">
+                  <Lock className="w-7 h-7" />
+                </div>
+                <h3 className="text-base font-bold text-slate-900 mb-1">
+                  Course Is Currently Being Edited
+                </h3>
+                <p className="text-xs text-slate-600 leading-relaxed mb-4">
+                  <strong>{activeEditorLock.userName || activeEditorLock.userEmail || 'Another course designer'}</strong> is actively editing this course right now.
+                </p>
+                <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-left text-xs space-y-1 mb-5">
+                  <div className="flex justify-between text-slate-500">
+                    <span>Course:</span>
+                    <span className="font-bold text-slate-800">{displaySubjectCode}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Active Editor:</span>
+                    <span className="font-bold text-slate-800">{activeEditorLock.userName || 'Faculty'}</span>
+                  </div>
+                  {activeEditorLock.userEmail && (
+                    <div className="flex justify-between text-slate-500">
+                      <span>Email:</span>
+                      <span className="font-mono text-slate-700">{activeEditorLock.userEmail}</span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-500 mb-5">
+                  To protect your work from being accidentally overwritten, simultaneous editing has been blocked. You can view the syllabus in read-only mode, or return to your dashboard.
+                </p>
+                <div className="flex gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/dashboard')}
+                    className="flex-1 py-2 px-3 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors cursor-pointer"
+                  >
+                    Back to Dashboard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('preview')}
+                    className="flex-1 py-2 px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                  >
+                    View Syllabus Only
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'preview' ? (
           <div>
             <DocumentPreview course={course} onEdit={() => setActiveTab('wizard')} />

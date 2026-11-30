@@ -99,6 +99,14 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+  acquireCourseLock: (id: string) =>
+    request<{ locked: boolean; message: string; editingLock: any; error?: string }>(`/courses/${id}/lock`, {
+      method: 'POST',
+    }),
+  releaseCourseLock: (id: string) =>
+    request<{ message: string }>(`/courses/${id}/unlock`, {
+      method: 'POST',
+    }),
   deleteCourse: (id: string) =>
     request<{ message: string }>(`/courses/${id}`, {
       method: 'DELETE',

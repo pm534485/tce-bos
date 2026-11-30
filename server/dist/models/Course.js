@@ -139,6 +139,13 @@ const CourseHistorySchema = new Schema({
     updatedAt: { type: Date, default: Date.now },
     changesSummary: { type: String, required: false },
 }, { _id: false });
+const EditingLockSchema = new Schema({
+    userId: { type: String, required: false },
+    userName: { type: String, required: false },
+    userEmail: { type: String, required: false },
+    lockedAt: { type: Date, default: Date.now },
+    expiresAt: { type: Date, required: false },
+}, { _id: false });
 const CourseSchema = new Schema({
     courseType: { type: String, enum: ['THEORY', 'PRACTICAL', 'TCP', 'AUDIT', 'BAJAJ'], required: false },
     regulationYear: { type: Number, default: 2026 },
@@ -184,6 +191,7 @@ const CourseSchema = new Schema({
     createdBy: { type: String, required: false },
     department: { type: String, required: false },
     comments: [ReviewCommentSchema],
+    editingLock: EditingLockSchema,
     revisionOf: { type: Schema.Types.ObjectId, ref: 'Course' },
     history: [CourseHistorySchema],
 }, { timestamps: true });

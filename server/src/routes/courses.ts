@@ -288,6 +288,97 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response): Promise<
   }
 });
 
+// POST /api/courses/:id/lock - Acquire or renew editing lock
+router.post('/:id/lock', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) {
+      res.status(404).json({ error: 'Course not found.' });
+      return;
+    }
+
+    const currentUserId = req.user?.id || (req.user as any)?._id?.toString();
+    const currentUserEmail = (req.user?.email || '').trim().toLowerCase();
+    const currentUserName = req.user?.name || req.user?.email || 'Faculty';
+    const now = new Date();
+    const LOCK_DURATION_MS = 2 * 60 * 1000; // 2 minutes auto-extending lease
+
+    // Check if an existing unexpired lock is held by someone else
+    if (
+      course.editingLock &&
+      course.editingLock.expiresAt &&
+      new Date(course.editingLock.expiresAt) > now
+    ) {
+      const lockEmail = (course.editingLock.userEmail || '').trim().toLowerCase();
+      const lockUserId = course.editingLock.userId;
+      const isSameUser = (lockUserId && lockUserId === currentUserId) || (lockEmail && lockEmail === currentUserEmail);
+
+      if (!isSameUser) {
+        const lockedByName = course.editingLock.userName || course.editingLock.userEmail || 'Another faculty member';
+        res.status(423).json({
+          locked: true,
+          error: `This syllabus is currently being edited by ${lockedByName}.`,
+          editingLock: course.editingLock,
+        });
+        return;
+      }
+    }
+
+    // Acquire or refresh lock for current user
+    const newExpiresAt = new Date(Date.now() + LOCK_DURATION_MS);
+    course.editingLock = {
+      userId: currentUserId,
+      userName: currentUserName,
+      userEmail: currentUserEmail,
+      lockedAt: course.editingLock?.lockedAt && ((course.editingLock.userId === currentUserId) || (course.editingLock.userEmail === currentUserEmail))
+        ? course.editingLock.lockedAt
+        : now,
+      expiresAt: newExpiresAt,
+    } as any;
+
+    await course.save();
+
+    res.json({
+      locked: false,
+      message: 'Editing lock acquired.',
+      editingLock: course.editingLock,
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/courses/:id/unlock - Release editing lock
+router.post('/:id/unlock', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const course = await Course.findById(req.params.id);
+    if (!course) {
+      res.status(404).json({ error: 'Course not found.' });
+      return;
+    }
+
+    const currentUserId = req.user?.id || (req.user as any)?._id?.toString();
+    const currentUserEmail = (req.user?.email || '').trim().toLowerCase();
+
+    // Only unlock if current user holds the lock or is ADMIN
+    if (course.editingLock) {
+      const lockEmail = (course.editingLock.userEmail || '').trim().toLowerCase();
+      const lockUserId = course.editingLock.userId;
+      const isHolder = (lockUserId && lockUserId === currentUserId) || (lockEmail && lockEmail === currentUserEmail);
+      const isAdmin = req.user?.role === 'ADMIN';
+
+      if (isHolder || isAdmin) {
+        course.editingLock = undefined;
+        await course.save();
+      }
+    }
+
+    res.json({ message: 'Editing lock released.' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // PUT /api/courses/:id (Update course / autosave)
 router.put('/:id', authenticate, async (req: AuthRequest, res: Response): Promise<void> => {
   try {
@@ -301,6 +392,30 @@ router.put('/:id', authenticate, async (req: AuthRequest, res: Response): Promis
     if (existing.status === 'FINALIZED') {
       res.status(400).json({ error: 'This course is locked/finalized. Create a revision to make edits.' });
       return;
+    }
+
+    // Check if another staff currently holds the editing lock
+    const currentUserId = req.user?.id || (req.user as any)?._id?.toString();
+    const currentUserEmail = (req.user?.email || '').trim().toLowerCase();
+    const now = new Date();
+
+    if (
+      existing.editingLock &&
+      existing.editingLock.expiresAt &&
+      new Date(existing.editingLock.expiresAt) > now
+    ) {
+      const lockEmail = (existing.editingLock.userEmail || '').trim().toLowerCase();
+      const lockUserId = existing.editingLock.userId;
+      const isSameUser = (lockUserId && lockUserId === currentUserId) || (lockEmail && lockEmail === currentUserEmail);
+
+      if (!isSameUser) {
+        const lockedByName = existing.editingLock.userName || existing.editingLock.userEmail || 'Another faculty member';
+        res.status(423).json({
+          error: `This syllabus is currently being edited by ${lockedByName}. Editing is locked to prevent overwriting.`,
+          editingLock: existing.editingLock,
+        });
+        return;
+      }
     }
 
     const updateData = req.body;
