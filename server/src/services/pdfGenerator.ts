@@ -779,19 +779,15 @@ export function buildCourseInnerHtml(
   ` : `
   <div class="gray-banner">Assessment Pattern</div>
   <div class="line-space-sm"></div>
-  <div class="plain-heading">Continuous Assessment – Theory</div>
   <table>
     <thead>
       <tr>
-        <th rowspan="3" class="center" style="width: 10%;">CO</th>
-        <th colspan="4" class="center">Continuous Assessment</th>
-        <th rowspan="2" class="center" style="width: 18%;">Terminal Exam<br>${terminalExamBracket}</th>
-      </tr>
-      <tr>
+        <th rowspan="2" class="center" style="width: 10%;">CO</th>
         <th class="center" style="width: 18%;">CAT1</th>
+        <th class="center" style="width: 18%;">Assignment 1</th>
         <th class="center" style="width: 18%;">CAT2</th>
-        <th class="center" style="width: 18%;">Assignment-1 / Tutorial</th>
-        <th class="center" style="width: 18%;">Assignment-2</th>
+        <th class="center" style="width: 18%;">Assignment 2</th>
+        <th class="center" style="width: 18%;">Terminal Exam</th>
       </tr>
       <tr>
         <th class="center" style="font-weight: bold; font-size: 11pt;">% of Marks</th>
