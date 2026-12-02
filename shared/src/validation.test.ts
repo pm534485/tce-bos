@@ -652,17 +652,30 @@ describe('B10: Learning Resources Validation', () => {
     expect(res.some(e => e.id.includes('B10_PUBLISHER_MISSING'))).toBe(true);
   });
 
-  it('should enforce 5-year recency rule for advanced/elective courses', () => {
+  it('should require at least 1 textbook within the last 5 years for all courses and allow older second textbooks and reference books', () => {
     const oldBooks: LearningResource[] = [
       { type: 'TEXT', authors: 'Old Author', title: 'Classic Algorithms', edition: '1st', publisher: 'Old Press', year: 2010 },
     ];
     const oldRefs: LearningResource[] = [
-      { type: 'REFERENCE', authors: 'Ref 1', title: 'Ref Title 1', edition: '1st', publisher: 'Press 1', year: 2012 },
-      { type: 'REFERENCE', authors: 'Ref 2', title: 'Ref Title 2', edition: '1st', publisher: 'Press 2', year: 2014 },
+      { type: 'REFERENCE', authors: 'Ref 1', title: 'Ref Title 1', edition: '1st', publisher: 'Press 1', year: 2005 },
+      { type: 'REFERENCE', authors: 'Ref 2', title: 'Ref Title 2', edition: '1st', publisher: 'Press 2', year: 2010 },
       { type: 'REFERENCE', authors: 'Ref 3', title: 'Ref Title 3', edition: '1st', publisher: 'Press 3', year: 2015 },
     ];
-    const res = validateLearningResources(oldBooks, oldRefs, 2026, true);
-    expect(res.some(e => e.id.includes('B10_RECENCY_ADVANCED'))).toBe(true);
+
+    // All textbooks older than 5 years -> error for both standard and advanced courses
+    const resStandard = validateLearningResources(oldBooks, oldRefs, 2026, false, 'THEORY');
+    expect(resStandard.some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
+
+    const resAdvanced = validateLearningResources(oldBooks, oldRefs, 2026, true, 'THEORY');
+    expect(resAdvanced.some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
+
+    // 1 recent textbook (within 5 years) + 1 classic older textbook + all older reference books -> valid
+    const mixedBooks: LearningResource[] = [
+      { type: 'TEXT', authors: 'Classic Author', title: 'Foundations', edition: '1st', publisher: 'Classic Press', year: 2008 },
+      { type: 'TEXT', authors: 'Recent Author', title: 'Modern Methods', edition: '2nd', publisher: 'Pearson', year: 2022 },
+    ];
+    const resMixed = validateLearningResources(mixedBooks, oldRefs, 2026, true, 'THEORY');
+    expect(resMixed.filter(r => r.severity === 'error')).toHaveLength(0);
   });
 });
 
