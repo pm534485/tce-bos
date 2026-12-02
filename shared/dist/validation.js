@@ -1286,7 +1286,7 @@ export function validateLectureSchedule(courseType, modules, credits, L = 0, lec
     return results;
 }
 // B10: Learning Resources Validation
-export function validateLearningResources(textBooks, referenceBooks, regulationYear = 2026, isAdvanced = false, courseType) {
+export function validateLearningResources(textBooks, referenceBooks, regulationYear = 2026, isAdvanced = false, courseType, categoryAbbr) {
     // Pure Practical (Laboratory) courses do not have a Learning Resources section
     if (courseType === 'PRACTICAL') {
         return [];
@@ -1294,6 +1294,7 @@ export function validateLearningResources(textBooks, referenceBooks, regulationY
     const results = [];
     const textList = textBooks || [];
     const refList = referenceBooks || [];
+    const isOec = categoryAbbr === 'OEC';
     // Text books: strictly 1 to 2 Text Books required for Theory / TCP
     if (textList.length < 1 || textList.length > 2) {
         results.push({
@@ -1319,6 +1320,7 @@ export function validateLearningResources(textBooks, referenceBooks, regulationY
         ...refList.map((b, idx) => ({ ...b, idx, section: 'referenceBooks', label: `Reference Book ${idx + 1}` })),
     ];
     let hasRecentBook = false;
+    let hasRecentTextBook = false;
     allBooks.forEach(book => {
         if (!book.authors || !book.authors.trim()) {
             results.push({
@@ -1378,22 +1380,41 @@ export function validateLearningResources(textBooks, referenceBooks, regulationY
             }
             else {
                 const isRecent = regulationYear - yearNum <= 5;
-                if (isRecent) {
-                    hasRecentBook = true;
+                if (isOec) {
+                    // OEC category: at least 1 Text Book must be within 5 years; other textbooks & reference books have no recency constraint
+                    if (book.section === 'textBooks' && isRecent) {
+                        hasRecentTextBook = true;
+                    }
                 }
-                else if (isAdvanced) {
-                    results.push({
-                        id: `B10_RECENCY_ADVANCED_${book.label}`,
-                        field: `${book.section}.${book.idx}.year`,
-                        severity: 'error',
-                        message: `${book.label} (${yearNum}) exceeds 5-year recency limit for advanced/elective courses (syllabus year: ${regulationYear}).`,
-                        fixHint: `For advanced courses, publications should be ${regulationYear - 5} or newer. If retaining classic reference, provide at least one recent edition.`,
-                    });
+                else {
+                    if (isRecent) {
+                        hasRecentBook = true;
+                    }
+                    else if (isAdvanced) {
+                        results.push({
+                            id: `B10_RECENCY_ADVANCED_${book.label}`,
+                            field: `${book.section}.${book.idx}.year`,
+                            severity: 'error',
+                            message: `${book.label} (${yearNum}) exceeds 5-year recency limit for advanced/elective courses (syllabus year: ${regulationYear}).`,
+                            fixHint: `For advanced courses, publications should be ${regulationYear - 5} or newer. If retaining classic reference, provide at least one recent edition.`,
+                        });
+                    }
                 }
             }
         }
     });
-    if (isAdvanced && !hasRecentBook && allBooks.length > 0) {
+    if (isOec) {
+        if (textList.length > 0 && !hasRecentTextBook) {
+            results.push({
+                id: 'B10_NO_RECENT_TEXTBOOK_OEC',
+                field: 'textBooks',
+                severity: 'error',
+                message: `Open Elective (OEC) courses require at least one Text Book published within the last 5 years (${regulationYear - 5} or newer).`,
+                fixHint: `Ensure at least one text book has publication year ${regulationYear - 5} or newer (other text books and reference books can be older).`,
+            });
+        }
+    }
+    else if (isAdvanced && !hasRecentBook && allBooks.length > 0) {
         results.push({
             id: 'B10_NO_RECENT_BOOK_ADVANCED',
             field: 'textBooks',
@@ -1701,20 +1722,35 @@ export function evaluateTheoryChecklist(course) {
         },
         {
             id: 15,
-            title: 'For advanced courses: all books published within 5 years of syllabus year.',
+            title: course.categoryAbbr === 'OEC'
+                ? 'For OEC courses: at least one Text Book published within 5 years of syllabus year.'
+                : 'For advanced courses: all books published within 5 years of syllabus year.',
             passed: course.courseType === 'PRACTICAL' ? true : (() => {
-                if (!course.isAdvanced && course.categoryAbbr !== 'PEC' && course.categoryAbbr !== 'OEC')
+                const year = course.regulationYear || 2026;
+                if (course.categoryAbbr === 'OEC') {
+                    const tbs = course.textBooks || [];
+                    if (tbs.length === 0)
+                        return false;
+                    return tbs.some(b => {
+                        const y = parseInt(String(b.year), 10);
+                        return !isNaN(y) && year - y <= 5;
+                    });
+                }
+                if (!course.isAdvanced && course.categoryAbbr !== 'PEC')
                     return true;
                 const books = [...(course.textBooks || []), ...(course.referenceBooks || [])];
                 if (books.length === 0)
                     return true;
-                const year = course.regulationYear || 2026;
                 return books.some(b => {
                     const y = parseInt(String(b.year), 10);
                     return !isNaN(y) && year - y <= 5;
                 });
             })(),
-            reason: course.courseType === 'PRACTICAL' ? 'Not applicable for Laboratory courses.' : 'At least one publication within 5 years for advanced/elective courses.',
+            reason: course.courseType === 'PRACTICAL'
+                ? 'Not applicable for Laboratory courses.'
+                : course.categoryAbbr === 'OEC'
+                    ? 'At least one Text Book within 5 years for OEC (other text books and reference books have no recency restriction).'
+                    : 'At least one publication within 5 years for advanced/elective courses.',
         },
         {
             id: 16,
@@ -1795,7 +1831,7 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
         allResults.push(...validateLectureSchedule(course.courseType, course.modules || [], course.credits, course.L, course.lectureScheduleItems));
     }
     // B10: Learning Resources
-    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || course.categoryAbbr === 'PEC' || course.categoryAbbr === 'OEC', course.courseType));
+    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || course.categoryAbbr === 'PEC' || course.categoryAbbr === 'OEC', course.courseType, course.categoryAbbr));
     // B11: SDG Alignment (Theory and TCP only)
     if (course.courseType === 'THEORY' || course.courseType === 'TCP') {
         allResults.push(...validateSdgAlignment(course.courseOutcomes || [], course.sdgActivities || [], course.modules || []));

@@ -23,6 +23,7 @@ import {
   X,
   Trash2,
   Edit3,
+  Search,
 } from 'lucide-react';
 
 export const ReviewWorkspace: React.FC = () => {
@@ -46,6 +47,11 @@ export const ReviewWorkspace: React.FC = () => {
 
   // Selected Department for reviewing courses (defaults to coordinator's department, or first available)
   const [selectedDept, setSelectedDept] = useState<string>(user?.department || 'Civil Engineering');
+
+  // Search filters (Course Code, Course Name, Course Type)
+  const [searchCode, setSearchCode] = useState<string>('');
+  const [searchName, setSearchName] = useState<string>('');
+  const [searchType, setSearchType] = useState<string>('ALL');
 
   // Modal for adding a new regulation or department
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
@@ -267,11 +273,25 @@ export const ReviewWorkspace: React.FC = () => {
     });
   };
 
+  const filteredCourses = courses.filter(c => {
+    if (!c) return false;
+    const matchesCode =
+      !searchCode.trim() || (c.courseCode || '').toLowerCase().includes(searchCode.trim().toLowerCase());
+    const matchesName =
+      !searchName.trim() || (c.courseName || '').toLowerCase().includes(searchName.trim().toLowerCase());
+    const matchesType = searchType === 'ALL' || c.courseType === searchType;
+    return matchesCode && matchesName && matchesType;
+  });
+
+  const hasActiveSearch = Boolean(searchCode.trim() || searchName.trim() || searchType !== 'ALL');
+
   const selectAllCourses = () => {
-    if (selectedForMerge.length === courses.length) {
-      setSelectedForMerge([]);
+    const targetIds = filteredCourses.map(c => c._id!);
+    const allFilteredSelected = targetIds.length > 0 && targetIds.every(id => selectedForMerge.includes(id));
+    if (allFilteredSelected) {
+      setSelectedForMerge(prev => prev.filter(id => !targetIds.includes(id)));
     } else {
-      setSelectedForMerge(courses.map(c => c._id!));
+      setSelectedForMerge(prev => Array.from(new Set([...prev, ...targetIds])));
     }
   };
 
@@ -516,7 +536,9 @@ export const ReviewWorkspace: React.FC = () => {
             onClick={selectAllCourses}
             className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all cursor-pointer"
           >
-            {selectedForMerge.length === courses.length ? 'Deselect All' : 'Select All'}
+            {filteredCourses.length > 0 && filteredCourses.every(c => selectedForMerge.includes(c._id!))
+              ? 'Deselect All'
+              : 'Select All'}
           </button>
           <div className="text-xs text-slate-600 flex items-center space-x-1.5">
             <Layers className="w-4 h-4 text-[#7B1113]" />
@@ -548,12 +570,76 @@ export const ReviewWorkspace: React.FC = () => {
         </div>
       </div>
 
+      {/* Search Bar (Course Code, Course Name, Course Type) */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          {/* 1. Search by Course Code */}
+          <div className="relative lg:col-span-4">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchCode}
+              onChange={e => setSearchCode(e.target.value)}
+              placeholder="Search by Course Code (e.g. 26CBSC0)..."
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113] focus:outline-none"
+            />
+          </div>
+
+          {/* 2. Search by Course Name */}
+          <div className="relative lg:col-span-4">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchName}
+              onChange={e => setSearchName(e.target.value)}
+              placeholder="Search by Course Name..."
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113] focus:outline-none"
+            />
+          </div>
+
+          {/* 3. Filter by Course Type */}
+          <div className={hasActiveSearch ? 'lg:col-span-3' : 'lg:col-span-4'}>
+            <select
+              value={searchType}
+              onChange={e => setSearchType(e.target.value)}
+              aria-label="Filter by Course Type"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 bg-white focus:ring-2 focus:ring-[#7B1113]/30 focus:border-[#7B1113] focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">All Course Types</option>
+              <option value="THEORY">Theory</option>
+              <option value="PRACTICAL">Practical (Lab)</option>
+              <option value="TCP">Theory cum Practical (TCP)</option>
+              <option value="AUDIT">Audit Course</option>
+              <option value="BAJAJ">Bajaj Course</option>
+            </select>
+          </div>
+
+          {hasActiveSearch && (
+            <div className="lg:col-span-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCode('');
+                  setSearchName('');
+                  setSearchType('ALL');
+                }}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-600 text-xs font-bold transition-colors cursor-pointer flex items-center justify-center space-x-1"
+                title="Clear search filters"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Queue Sidebar with Ordered Selection Checkboxes */}
         <div className="lg:col-span-4 bg-white border border-slate-200 border-t-4 border-t-[#7B1113] rounded-2xl p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between px-2">
             <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
-              Department Syllabi ({courses.length})
+              Department Syllabi ({hasActiveSearch ? `${filteredCourses.length} / ${courses.length}` : courses.length})
             </span>
             <span className="text-[11px] text-slate-400 italic">Check to order bundle</span>
           </div>
@@ -562,11 +648,26 @@ export const ReviewWorkspace: React.FC = () => {
             <div className="p-8 text-center text-xs text-slate-400">Loading queue...</div>
           ) : courses.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
-              No courses submitted in {user?.department || 'this department'} yet.
+              No courses submitted in {selectedDept || user?.department || 'this department'} yet.
+            </div>
+          ) : filteredCourses.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500 space-y-2">
+              <p>No syllabi match the current search filters.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchCode('');
+                  setSearchName('');
+                  setSearchType('ALL');
+                }}
+                className="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer"
+              >
+                Clear Filters
+              </button>
             </div>
           ) : (
             <div className="space-y-2 max-h-[700px] overflow-y-auto pr-1">
-              {courses.map(c => {
+              {filteredCourses.map(c => {
                 const isSelected = selectedCourse?._id === c._id;
                 const mergeIndex = selectedForMerge.indexOf(c._id!);
                 const isCheckedForMerge = mergeIndex !== -1;
