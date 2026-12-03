@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { Course } from '../models/Course.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
-import { validateCourse, computeCredits, computeCourseCode, getDepartmentForProgramme, getProgrammesForDepartment } from '@syllabusforge/shared';
+import { validateCourse, computeCredits, computeCourseCode, getDepartmentForProgramme, getProgrammesForDepartment, resolveCategoryAbbr } from '@syllabusforge/shared';
 import { generateDocxDocument, generateMergedCoursesDocx } from '../services/docxGenerator.js';
 import { generatePdfDocument, generateMergedCoursesPdf } from '../services/pdfGenerator.js';
 const router = Router();
@@ -104,7 +104,14 @@ router.get('/', authenticate, async (req, res) => {
             filter.$and = andConditions;
         }
         const courses = await Course.find(filter).sort({ updatedAt: -1 });
-        res.json(courses);
+        const normalizedCourses = courses.map(c => {
+            const obj = c.toObject();
+            if (obj.categoryLetter) {
+                obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
+            }
+            return obj;
+        });
+        res.json(normalizedCourses);
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -175,7 +182,11 @@ router.get('/:id', authenticate, async (req, res) => {
             res.status(404).json({ error: 'Course not found.' });
             return;
         }
-        res.json(course);
+        const obj = course.toObject();
+        if (obj.categoryLetter) {
+            obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
+        }
+        res.json(obj);
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -192,7 +203,10 @@ router.post('/', authenticate, async (req, res) => {
         if (!courseData.teExamType || courseData.teExamType === '') {
             delete courseData.teExamType;
         }
-        // Auto-compute course code
+        // Auto-compute course code & canonical categoryAbbr
+        if (courseData.categoryLetter) {
+            courseData.categoryAbbr = resolveCategoryAbbr(courseData.categoryLetter, courseData.categoryAbbr);
+        }
         courseData.courseCode = computeCourseCode({
             regulationCode: courseData.regulationCode || '26',
             programmeCode: courseData.programmeCode,
@@ -374,6 +388,11 @@ router.put('/:id', authenticate, async (req, res) => {
         }
         if (updateData.teExamType === '') {
             delete updateData.teExamType;
+        }
+        // Ensure canonical categoryAbbr matches categoryLetter (e.g. F/G -> OEC)
+        const effectiveCategoryLetter = updateData.categoryLetter || existing.categoryLetter;
+        if (effectiveCategoryLetter) {
+            updateData.categoryAbbr = resolveCategoryAbbr(effectiveCategoryLetter, updateData.categoryAbbr || existing.categoryAbbr);
         }
         // Recalculate course code if components changed
         if (updateData.programmeCode || updateData.categoryLetter || updateData.uniqueLetter || updateData.regulationCode) {

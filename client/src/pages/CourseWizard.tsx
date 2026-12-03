@@ -28,6 +28,7 @@ import {
   CATEGORY_ABBREVIATIONS,
   CATEGORY_OPTIONS,
   COURSE_CATEGORIES_TABLE_3,
+  resolveCategoryAbbr,
   TPS_VERBS,
   LAB_OBJECTIVES,
   GENERAL_CO_POOL,
@@ -1784,9 +1785,9 @@ export const CourseWizard: React.FC = () => {
             fetched.modules = [];
             fetched.lectureScheduleItems = [];
           }
-          if (!fetched.categoryAbbr && fetched.categoryLetter) {
-            const cat = CATEGORY_CODES.find(c => c.code === fetched.categoryLetter);
-            if (cat) fetched.categoryAbbr = cat.defaultAbbr as any;
+          if (fetched.categoryLetter) {
+            const resolvedAbbr = resolveCategoryAbbr(fetched.categoryLetter, fetched.categoryAbbr);
+            if (resolvedAbbr) fetched.categoryAbbr = resolvedAbbr as any;
           }
           if (
             (fetched.courseType === 'THEORY' || fetched.courseType === 'TCP') &&
@@ -3494,8 +3495,8 @@ export const CourseWizard: React.FC = () => {
 
                         {/* Value Row */}
                         <div className="p-2.5 text-xs sm:text-sm font-bold text-slate-900 border-r border-slate-900 flex items-center justify-center">
-                          {course.categoryAbbr ? (
-                            course.categoryAbbr
+                          {resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) ? (
+                            resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr)
                           ) : (
                             <span className="text-slate-400 font-bold select-none">—</span>
                           )}
@@ -3652,7 +3653,7 @@ export const CourseWizard: React.FC = () => {
                             </select>
                           </div>
                           <span className="text-[10px] text-emerald-800 font-bold block tracking-wide">
-                            Category {activeTable3Category ? `(${activeTable3Category.defaultAbbr})` : ''}
+                            Category {activeTable3Category ? `(${activeTable3Category.defaultAbbr})` : (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) ? `(${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr)})` : '')}
                           </span>
                         </div>
 
@@ -7109,7 +7110,7 @@ export const CourseWizard: React.FC = () => {
                       <p className="text-sm text-slate-500 mt-1">
                         {course.courseType === 'PRACTICAL'
                           ? 'Must specify at least 1 and up to 6 Reference Books or Laboratory Manuals with mandatory edition, publisher, and publication year. Text Books are optional for laboratory courses.'
-                          : course.categoryAbbr === 'OEC'
+                          : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
                           ? 'Must specify 1 to 2 Text Books (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'
                           : 'Must specify 1 to 2 Text Books and 3 to 6 Reference Books with mandatory edition, publisher, and publication year.'}
                       </p>
@@ -7121,7 +7122,7 @@ export const CourseWizard: React.FC = () => {
                         <span className="font-bold text-xs text-slate-800">
                           {course.courseType === 'PRACTICAL'
                             ? 'Text Books (Optional for Laboratory courses, up to 2):'
-                            : course.categoryAbbr === 'OEC'
+                            : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
                             ? 'Text Books (1–2 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'
                             : 'Text Books (1–2 required, format: Author, "Title", Publisher, Edition, Year):'}
                         </span>

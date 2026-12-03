@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { Course, CourseType, getDepartmentForProgramme } from '@syllabusforge/shared';
+import { Course, CourseType, getDepartmentForProgramme, resolveCategoryAbbr } from '@syllabusforge/shared';
 import {
   FileText,
   Clock,
@@ -409,7 +409,7 @@ export const Dashboard: React.FC = () => {
                       {c.courseType}
                     </span>
                     <span>•</span>
-                    <span className="text-slate-600">{c.categoryAbbr || 'PCC'}</span>
+                    <span className="text-slate-600">{resolveCategoryAbbr(c.categoryLetter, c.categoryAbbr) || 'PCC'}</span>
                     <span>•</span>
                     <span className="text-slate-700 font-bold">
                       {c.credits} Credits (L-T-P: {c.L}-{c.T}-{c.P})

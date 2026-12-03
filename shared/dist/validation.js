@@ -1,5 +1,5 @@
 // Institutional Validation Engine for SyllabusForge (Regulation 2026)
-import { PROGRAMME_CODES, CATEGORY_CODES, CATEGORY_ABBREVIATIONS, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, } from './constants.js';
+import { PROGRAMME_CODES, CATEGORY_CODES, CATEGORY_ABBREVIATIONS, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 // Helper: Word count for string
 export function countWords(text) {
@@ -1722,12 +1722,13 @@ export function evaluateTheoryChecklist(course) {
         },
         {
             id: 15,
-            title: course.categoryAbbr === 'OEC'
+            title: resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
                 ? 'For OEC courses: at least one Text Book published within 5 years of syllabus year.'
                 : 'For advanced courses: all books published within 5 years of syllabus year.',
             passed: course.courseType === 'PRACTICAL' ? true : (() => {
                 const year = course.regulationYear || 2026;
-                if (course.categoryAbbr === 'OEC') {
+                const effectiveAbbr = resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr);
+                if (effectiveAbbr === 'OEC') {
                     const tbs = course.textBooks || [];
                     if (tbs.length === 0)
                         return false;
@@ -1736,7 +1737,7 @@ export function evaluateTheoryChecklist(course) {
                         return !isNaN(y) && year - y <= 5;
                     });
                 }
-                if (!course.isAdvanced && course.categoryAbbr !== 'PEC')
+                if (!course.isAdvanced && effectiveAbbr !== 'PEC')
                     return true;
                 const books = [...(course.textBooks || []), ...(course.referenceBooks || [])];
                 if (books.length === 0)
@@ -1748,7 +1749,7 @@ export function evaluateTheoryChecklist(course) {
             })(),
             reason: course.courseType === 'PRACTICAL'
                 ? 'Not applicable for Laboratory courses.'
-                : course.categoryAbbr === 'OEC'
+                : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
                     ? 'At least one Text Book within 5 years for OEC (other text books and reference books have no recency restriction).'
                     : 'At least one publication within 5 years for advanced/elective courses.',
         },
@@ -1799,8 +1800,9 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
         uniqueLetter: course.uniqueLetter,
         version: course.version,
     }, existingProgrammeCodes.filter(c => c !== course.courseCode)));
+    const effectiveCategoryAbbr = (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || course.categoryAbbr);
     // B3: Category, L-T-P, Credits
-    allResults.push(...validateLtpCredits(course.courseType, course.categoryAbbr, course.L, course.T, course.P, course.credits));
+    allResults.push(...validateLtpCredits(course.courseType, effectiveCategoryAbbr, course.L, course.T, course.P, course.credits));
     // B4: Preamble
     allResults.push(...validatePreamble(course.preamble, (course.courseOutcomes || []).map(c => c.statement)));
     // B5: Course Outcomes
@@ -1831,7 +1833,7 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
         allResults.push(...validateLectureSchedule(course.courseType, course.modules || [], course.credits, course.L, course.lectureScheduleItems));
     }
     // B10: Learning Resources
-    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || course.categoryAbbr === 'PEC' || course.categoryAbbr === 'OEC', course.courseType, course.categoryAbbr));
+    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || effectiveCategoryAbbr === 'PEC' || effectiveCategoryAbbr === 'OEC', course.courseType, effectiveCategoryAbbr));
     // B11: SDG Alignment (Theory and TCP only)
     if (course.courseType === 'THEORY' || course.courseType === 'TCP') {
         allResults.push(...validateSdgAlignment(course.courseOutcomes || [], course.sdgActivities || [], course.modules || []));

@@ -1,5 +1,5 @@
 import { Document, Paragraph, Table, TableRow, TableCell, TextRun, AlignmentType, WidthType, BorderStyle, Footer, Header, Packer, VerticalMergeType, UnderlineType, } from 'docx';
-import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse } from '@syllabusforge/shared';
+import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr } from '@syllabusforge/shared';
 import { getDegreeProgramHeader } from './pdfGenerator.js';
 // Table cell borders helper: clean single solid borders
 const cellBorders = {
@@ -173,7 +173,7 @@ export function buildCourseDocxElements(course, options) {
             children: [
                 createCell('', { widthPercent: 16, verticalMerge: VerticalMergeType.CONTINUE }),
                 createCell('', { widthPercent: 40, verticalMerge: VerticalMergeType.CONTINUE }),
-                createCell(course.categoryAbbr || 'PCC', { widthPercent: 12, align: AlignmentType.CENTER }),
+                createCell(resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC', { widthPercent: 12, align: AlignmentType.CENTER }),
                 createCell(String(course.L ?? 0), { widthPercent: 5, align: AlignmentType.CENTER }),
                 createCell(String(course.T ?? 0), { widthPercent: 5, align: AlignmentType.CENTER }),
                 createCell(String(course.P ?? 0), { widthPercent: 5, align: AlignmentType.CENTER }),
@@ -244,7 +244,7 @@ export function buildCourseDocxElements(course, options) {
             children: [
                 createCell('', { widthPercent: isTcp ? 16 : 18, verticalMerge: VerticalMergeType.CONTINUE }),
                 createCell('', { widthPercent: isTcp ? 38 : 44, verticalMerge: VerticalMergeType.CONTINUE }),
-                createCell(course.categoryAbbr || 'PCC', { widthPercent: isTcp ? 12 : 14, align: AlignmentType.CENTER }),
+                createCell(resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC', { widthPercent: isTcp ? 12 : 14, align: AlignmentType.CENTER }),
                 createCell(String(course.L), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),
                 createCell(String(course.T), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),
                 createCell(String(course.P), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),
@@ -1637,7 +1637,7 @@ export async function generateProgrammeBundleDocx(bundleData) {
                     children: [
                         createCell('', { widthPercent: isTcp ? 16 : 18 }),
                         createCell('', { widthPercent: isTcp ? 38 : 44 }),
-                        createCell(course.categoryAbbr || 'PCC', { widthPercent: isTcp ? 12 : 14, align: AlignmentType.CENTER }),
+                        createCell(resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC', { widthPercent: isTcp ? 12 : 14, align: AlignmentType.CENTER }),
                         createCell(String(course.L), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),
                         createCell(String(course.T), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),
                         createCell(String(course.P), { widthPercent: isTcp ? 5 : 6, align: AlignmentType.CENTER }),

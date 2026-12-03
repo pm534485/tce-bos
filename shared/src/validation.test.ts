@@ -691,6 +691,13 @@ describe('B10: Learning Resources Validation', () => {
     const resOecPass = validateLearningResources(mixedBooks, oldRefs, 2026, true, 'THEORY', 'OEC');
     expect(resOecPass.filter(r => r.severity === 'error')).toHaveLength(0);
   });
+
+  it('should resolve category F and G to OEC even if legacy categoryAbbr was saved as BSC', async () => {
+    const { resolveCategoryAbbr } = await import('./constants.js');
+    expect(resolveCategoryAbbr('F', 'BSC')).toBe('OEC');
+    expect(resolveCategoryAbbr('G', 'BSC')).toBe('OEC');
+    expect(resolveCategoryAbbr('S', 'BSC')).toBe('BSC');
+  });
 });
 
 describe('B11: SDG Alignment Validation', () => {

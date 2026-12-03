@@ -11,6 +11,7 @@ import {
   DEFAULT_CONFIG_SETTINGS,
   CategoryAbbreviation,
   isPgCourse,
+  resolveCategoryAbbr,
 } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 
@@ -1947,12 +1948,13 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
     },
     {
       id: 15,
-      title: course.categoryAbbr === 'OEC'
+      title: resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
         ? 'For OEC courses: at least one Text Book published within 5 years of syllabus year.'
         : 'For advanced courses: all books published within 5 years of syllabus year.',
       passed: course.courseType === 'PRACTICAL' ? true : (() => {
         const year = course.regulationYear || 2026;
-        if (course.categoryAbbr === 'OEC') {
+        const effectiveAbbr = resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr);
+        if (effectiveAbbr === 'OEC') {
           const tbs = course.textBooks || [];
           if (tbs.length === 0) return false;
           return tbs.some(b => {
@@ -1960,7 +1962,7 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
             return !isNaN(y) && year - y <= 5;
           });
         }
-        if (!course.isAdvanced && course.categoryAbbr !== 'PEC') return true;
+        if (!course.isAdvanced && effectiveAbbr !== 'PEC') return true;
         const books = [...(course.textBooks || []), ...(course.referenceBooks || [])];
         if (books.length === 0) return true;
         return books.some(b => {
@@ -1970,7 +1972,7 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
       })(),
       reason: course.courseType === 'PRACTICAL'
         ? 'Not applicable for Laboratory courses.'
-        : course.categoryAbbr === 'OEC'
+        : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
         ? 'At least one Text Book within 5 years for OEC (other text books and reference books have no recency restriction).'
         : 'At least one publication within 5 years for advanced/elective courses.',
     },
@@ -2031,10 +2033,12 @@ export function validateCourse(
     version: course.version,
   }, existingProgrammeCodes.filter(c => c !== course.courseCode)));
 
+  const effectiveCategoryAbbr = (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || course.categoryAbbr) as CategoryAbbreviation;
+
   // B3: Category, L-T-P, Credits
   allResults.push(...validateLtpCredits(
     course.courseType,
-    course.categoryAbbr,
+    effectiveCategoryAbbr,
     course.L,
     course.T,
     course.P,
@@ -2112,9 +2116,9 @@ export function validateCourse(
     course.textBooks,
     course.referenceBooks,
     course.regulationYear,
-    course.isAdvanced || course.categoryAbbr === 'PEC' || course.categoryAbbr === 'OEC',
+    course.isAdvanced || effectiveCategoryAbbr === 'PEC' || effectiveCategoryAbbr === 'OEC',
     course.courseType,
-    course.categoryAbbr
+    effectiveCategoryAbbr
   ));
 
   // B11: SDG Alignment (Theory and TCP only)
