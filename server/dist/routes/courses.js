@@ -539,7 +539,7 @@ router.post('/:id/submit', authenticate, async (req, res) => {
     }
 });
 // POST /api/courses/:id/review
-router.post('/:id/review', authenticate, requireRole(['HOD', 'ADMIN']), async (req, res) => {
+router.post('/:id/review', authenticate, requireRole(['HOD', 'ADMIN', 'BOS_COORDINATOR']), async (req, res) => {
     try {
         const { action, remarks, section } = req.body; // action: 'APPROVE' | 'RETURN'
         const course = await Course.findById(req.params.id);
