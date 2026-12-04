@@ -187,6 +187,7 @@ export interface Course {
     prerequisites: Prerequisite[] | 'Nil' | string;
     courseOutcomes: CourseOutcome[];
     assessmentMatrix: AssessmentMatrixCell[];
+    assessmentNote?: string;
     modules: SyllabusModule[];
     textBooks: LearningResource[];
     referenceBooks: LearningResource[];

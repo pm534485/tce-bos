@@ -170,6 +170,7 @@ const CourseSchema = new Schema({
     prerequisites: { type: Schema.Types.Mixed, default: 'Nil' },
     courseOutcomes: [CourseOutcomeSchema],
     assessmentMatrix: [AssessmentMatrixCellSchema],
+    assessmentNote: { type: String, required: false },
     modules: [SyllabusModuleSchema],
     textBooks: [LearningResourceSchema],
     referenceBooks: [LearningResourceSchema],

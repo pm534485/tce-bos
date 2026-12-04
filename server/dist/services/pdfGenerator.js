@@ -1,4 +1,4 @@
-import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr } from '@syllabusforge/shared';
+import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
 export function getDegreeProgramHeader(course) {
     let progCode = (course.programmeCode || '').toUpperCase();
     if (!progCode && course.courseCode && course.courseCode.length >= 4) {
@@ -815,6 +815,13 @@ export function buildCourseInnerHtml(course, options) {
     </tbody>
   </table>
   `}
+  ${(() => {
+        const noteBody = formatAssessmentNoteText(course.assessmentNote);
+        if (!noteBody)
+            return '';
+        const escaped = noteBody.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return `<div style="margin-top: 4px; font-size: 9.5pt; line-height: 1.35; color: #000;"><strong>Note:</strong> ${escaped}</div>`;
+    })()}
 
   ${isPractical ? `
   <!-- ==================== PRACTICAL: EXPERIMENTS & DESIGNERS ==================== -->

@@ -12,6 +12,7 @@ import {
   CategoryAbbreviation,
   isPgCourse,
   resolveCategoryAbbr,
+  isMechanicalCourse,
 } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 
@@ -854,7 +855,8 @@ export function validateAssessmentPattern(
   componentWeights = DEFAULT_CONFIG_SETTINGS.assessmentComponentWeights,
   bajajPattern?: BajajAssessmentPattern,
   credits?: number | string,
-  categoryLetter?: string
+  categoryLetter?: string,
+  isMechanical = false
 ): ValidationRuleResult[] {
   const results: ValidationRuleResult[] = [];
 
@@ -971,18 +973,20 @@ export function validateAssessmentPattern(
         }
       });
 
-      // Every CO must appear in at least one component
-      cos.forEach(co => {
-        if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
-          results.push({
-            id: `B6_CO_MISSING_${co.coNo}`,
-            field: 'assessmentMatrix',
-            severity: 'error',
-            message: `${co.coNo} does not appear in any assessment component.`,
-            fixHint: `Allocate marks for ${co.coNo} in CAT or Terminal Exam.`,
-          });
-        }
-      });
+      // Every CO must appear in at least one component (relaxed for Mechanical Engineering)
+      if (!isMechanical) {
+        cos.forEach(co => {
+          if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
+            results.push({
+              id: `B6_CO_MISSING_${co.coNo}`,
+              field: 'assessmentMatrix',
+              severity: 'error',
+              message: `${co.coNo} does not appear in any assessment component.`,
+              fixHint: `Allocate marks for ${co.coNo} in CAT or Terminal Exam.`,
+            });
+          }
+        });
+      }
 
       return results;
     }
@@ -1030,81 +1034,84 @@ export function validateAssessmentPattern(
       }
     });
 
-    // Every CO must appear in at least one component
-    cos.forEach(co => {
-      if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
-        results.push({
-          id: `B6_CO_MISSING_${co.coNo}`,
-          field: 'assessmentMatrix',
-          severity: 'error',
-          message: `${co.coNo} does not appear in any assessment component.`,
-          fixHint: `Allocate marks for ${co.coNo} in at least one CAT, Assignment, or Terminal Exam.`,
-        });
-      }
-    });
-
-    // CO Overall Share check vs Weightage
-    // Overall share = sum over components (cell% * component weight / 100)
-    const totalCompWeight = componentWeights.cat1 + componentWeights.assignment1 + componentWeights.cat2 + componentWeights.assignment2 + componentWeights.terminal;
-
-    matrix.forEach(row => {
-      const co = cos.find(c => c.coNo === row.coNo);
-      if (co && co.weightage !== undefined) {
-        const share = (
-          (row.cat1 || 0) * componentWeights.cat1 +
-          (row.assignment1 || 0) * componentWeights.assignment1 +
-          (row.cat2 || 0) * componentWeights.cat2 +
-          (row.assignment2 || 0) * componentWeights.assignment2 +
-          (row.terminalExam || 0) * componentWeights.terminal
-        ) / (totalCompWeight || 100);
-
-        const diff = Math.abs(share - co.weightage);
-        if (diff > tolerance) {
+    // For Mechanical Engineering, only column sums (= 100%) are constrained
+    if (!isMechanical) {
+      // Every CO must appear in at least one component
+      cos.forEach(co => {
+        if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
           results.push({
-            id: `B6_CO_SHARE_TOLERANCE_${row.coNo}`,
+            id: `B6_CO_MISSING_${co.coNo}`,
             field: 'assessmentMatrix',
-            severity: 'warning',
-            message: `${row.coNo}: Computed assessment share (${share.toFixed(1)}%) differs from CO weightage (${co.weightage}%) by ${diff.toFixed(1)}% (exceeds ${tolerance}% tolerance).`,
-            fixHint: `Rebalance assessment marks for ${row.coNo} across components to align closely with its weightage.`,
+            severity: 'error',
+            message: `${co.coNo} does not appear in any assessment component.`,
+            fixHint: `Allocate marks for ${co.coNo} in at least one CAT, Assignment, or Terminal Exam.`,
           });
         }
-      }
-    });
+      });
 
-    // TPS Question Level Split check (Section 4.2)
-    cos.forEach(co => {
-      if (co.questionLevelSplit) {
-        const own = co.questionLevelSplit.ownLevelPercent;
-        const lower = co.questionLevelSplit.lowerLevelPercent;
-        if (own < 70 || own > 100) {
-          results.push({
-            id: `B6_TPS_SPLIT_OWN_${co.coNo}`,
-            field: 'questionLevelSplit',
-            severity: 'error',
-            message: `${co.coNo}: Question weightage at own TPS level must be between 70% and 100% (currently ${own}%).`,
-            fixHint: `Set own TPS level question allocation to at least 70%.`,
-          });
+      // CO Overall Share check vs Weightage
+      // Overall share = sum over components (cell% * component weight / 100)
+      const totalCompWeight = componentWeights.cat1 + componentWeights.assignment1 + componentWeights.cat2 + componentWeights.assignment2 + componentWeights.terminal;
+
+      matrix.forEach(row => {
+        const co = cos.find(c => c.coNo === row.coNo);
+        if (co && co.weightage !== undefined) {
+          const share = (
+            (row.cat1 || 0) * componentWeights.cat1 +
+            (row.assignment1 || 0) * componentWeights.assignment1 +
+            (row.cat2 || 0) * componentWeights.cat2 +
+            (row.assignment2 || 0) * componentWeights.assignment2 +
+            (row.terminalExam || 0) * componentWeights.terminal
+          ) / (totalCompWeight || 100);
+
+          const diff = Math.abs(share - co.weightage);
+          if (diff > tolerance) {
+            results.push({
+              id: `B6_CO_SHARE_TOLERANCE_${row.coNo}`,
+              field: 'assessmentMatrix',
+              severity: 'warning',
+              message: `${row.coNo}: Computed assessment share (${share.toFixed(1)}%) differs from CO weightage (${co.weightage}%) by ${diff.toFixed(1)}% (exceeds ${tolerance}% tolerance).`,
+              fixHint: `Rebalance assessment marks for ${row.coNo} across components to align closely with its weightage.`,
+            });
+          }
         }
-        if (lower < 0 || lower > 30) {
-          results.push({
-            id: `B6_TPS_SPLIT_LOWER_${co.coNo}`,
-            field: 'questionLevelSplit',
-            severity: 'error',
-            message: `${co.coNo}: Question weightage at lower TPS levels must be between 0% and 30% (currently ${lower}%).`,
-            fixHint: `Ensure lower TPS level question allocation does not exceed 30%.`,
-          });
+      });
+
+      // TPS Question Level Split check (Section 4.2)
+      cos.forEach(co => {
+        if (co.questionLevelSplit) {
+          const own = co.questionLevelSplit.ownLevelPercent;
+          const lower = co.questionLevelSplit.lowerLevelPercent;
+          if (own < 70 || own > 100) {
+            results.push({
+              id: `B6_TPS_SPLIT_OWN_${co.coNo}`,
+              field: 'questionLevelSplit',
+              severity: 'error',
+              message: `${co.coNo}: Question weightage at own TPS level must be between 70% and 100% (currently ${own}%).`,
+              fixHint: `Set own TPS level question allocation to at least 70%.`,
+            });
+          }
+          if (lower < 0 || lower > 30) {
+            results.push({
+              id: `B6_TPS_SPLIT_LOWER_${co.coNo}`,
+              field: 'questionLevelSplit',
+              severity: 'error',
+              message: `${co.coNo}: Question weightage at lower TPS levels must be between 0% and 30% (currently ${lower}%).`,
+              fixHint: `Ensure lower TPS level question allocation does not exceed 30%.`,
+            });
+          }
+          if (Math.abs(own + lower - 100) > 0.01) {
+            results.push({
+              id: `B6_TPS_SPLIT_SUM_${co.coNo}`,
+              field: 'questionLevelSplit',
+              severity: 'error',
+              message: `${co.coNo}: Question level split must sum to 100% (currently ${own + lower}%).`,
+              fixHint: `Ensure own level % + lower level % = 100%.`,
+            });
+          }
         }
-        if (Math.abs(own + lower - 100) > 0.01) {
-          results.push({
-            id: `B6_TPS_SPLIT_SUM_${co.coNo}`,
-            field: 'questionLevelSplit',
-            severity: 'error',
-            message: `${co.coNo}: Question level split must sum to 100% (currently ${own + lower}%).`,
-            fixHint: `Ensure own level % + lower level % = 100%.`,
-          });
-        }
-      }
-    });
+      });
+    }
   }
 
   if (courseType === 'TCP') {
@@ -1188,56 +1195,59 @@ export function validateAssessmentPattern(
       }
     });
 
-    // Domain weightage validation for Practical Course assessment components:
-    // 60% Cognitive, 20% Affective, 20% Psychomotor
-    const compWeights: Array<{ col: keyof typeof colTotals; label: string }> = [
-      { col: 'practicalCa', label: 'Practical CA (OCR)' },
-      { col: 'practicalModel', label: 'Model Test CO-wise' },
-      { col: 'terminalExam', label: 'Terminal Exam (Practical)' },
-    ];
+    // For Mechanical Engineering Practical courses, only column sums (= 100%) are constrained
+    if (!isMechanical) {
+      // Domain weightage validation for Practical Course assessment components:
+      // 60% Cognitive, 20% Affective, 20% Psychomotor
+      const compWeights: Array<{ col: keyof typeof colTotals; label: string }> = [
+        { col: 'practicalCa', label: 'Practical CA (OCR)' },
+        { col: 'practicalModel', label: 'Model Test CO-wise' },
+        { col: 'terminalExam', label: 'Terminal Exam (Practical)' },
+      ];
 
-    compWeights.forEach(comp => {
-      let cogTotal = 0;
-      let affTotal = 0;
-      let psyTotal = 0;
+      compWeights.forEach(comp => {
+        let cogTotal = 0;
+        let affTotal = 0;
+        let psyTotal = 0;
 
-      cos.forEach(co => {
-        const r = matrix.find(m => m.coNo === co.coNo);
-        const val = Number((r as any)?.[comp.col]) || 0;
-        let d = co.domain;
-        if (!d && co.objectiveNo) {
-          if (co.objectiveNo >= 1 && co.objectiveNo <= 7) d = 'Cognitive';
-          else if (co.objectiveNo >= 8 && co.objectiveNo <= 9) d = 'Affective';
-          else if (co.objectiveNo >= 10 && co.objectiveNo <= 13) d = 'Psychomotor';
+        cos.forEach(co => {
+          const r = matrix.find(m => m.coNo === co.coNo);
+          const val = Number((r as any)?.[comp.col]) || 0;
+          let d = co.domain;
+          if (!d && co.objectiveNo) {
+            if (co.objectiveNo >= 1 && co.objectiveNo <= 7) d = 'Cognitive';
+            else if (co.objectiveNo >= 8 && co.objectiveNo <= 9) d = 'Affective';
+            else if (co.objectiveNo >= 10 && co.objectiveNo <= 13) d = 'Psychomotor';
+          }
+          if (d === 'Affective') affTotal += val;
+          else if (d === 'Psychomotor') psyTotal += val;
+          else cogTotal += val;
+        });
+
+        if (cogTotal !== 60 || affTotal !== 20 || psyTotal !== 20) {
+          results.push({
+            id: `B6_LAB_DOMAIN_WEIGHTS_${comp.col}`,
+            field: `assessmentMatrix.${comp.col}`,
+            severity: 'error',
+            message: `${comp.label} must allocate 60% to Cognitive COs, 20% to Affective COs, and 20% to Psychomotor COs (currently: ${cogTotal}% Cognitive, ${affTotal}% Affective, ${psyTotal}% Psychomotor).`,
+            fixHint: `Adjust ${comp.label} marks so that Cognitive COs sum to 60%, Affective COs sum to 20%, and Psychomotor COs sum to 20%.`,
+          });
         }
-        if (d === 'Affective') affTotal += val;
-        else if (d === 'Psychomotor') psyTotal += val;
-        else cogTotal += val;
       });
 
-      if (cogTotal !== 60 || affTotal !== 20 || psyTotal !== 20) {
-        results.push({
-          id: `B6_LAB_DOMAIN_WEIGHTS_${comp.col}`,
-          field: `assessmentMatrix.${comp.col}`,
-          severity: 'error',
-          message: `${comp.label} must allocate 60% to Cognitive COs, 20% to Affective COs, and 20% to Psychomotor COs (currently: ${cogTotal}% Cognitive, ${affTotal}% Affective, ${psyTotal}% Psychomotor).`,
-          fixHint: `Adjust ${comp.label} marks so that Cognitive COs sum to 60%, Affective COs sum to 20%, and Psychomotor COs sum to 20%.`,
-        });
-      }
-    });
-
-    // Every CO must appear in at least one component
-    cos.forEach(co => {
-      if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
-        results.push({
-          id: `B6_LAB_CO_MISSING_${co.coNo}`,
-          field: 'assessmentMatrix',
-          severity: 'error',
-          message: `${co.coNo} does not appear in any assessment component.`,
-          fixHint: `Allocate marks for ${co.coNo} in at least one assessment component.`,
-        });
-      }
-    });
+      // Every CO must appear in at least one component
+      cos.forEach(co => {
+        if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
+          results.push({
+            id: `B6_LAB_CO_MISSING_${co.coNo}`,
+            field: 'assessmentMatrix',
+            severity: 'error',
+            message: `${co.coNo} does not appear in any assessment component.`,
+            fixHint: `Allocate marks for ${co.coNo} in at least one assessment component.`,
+          });
+        }
+      });
+    }
   }
 
   return results;
@@ -1882,13 +1892,16 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
       id: 10,
       title: 'Assessment Pattern: COs have 70% - 100% marks in same-level TPS, 0-30% lower-level questions.',
       passed: (() => {
+        if (isMechanicalCourse(course)) return true;
         const cos = course.courseOutcomes || [];
         return cos.every(co => {
           if (!co.questionLevelSplit) return true; // advisory if empty
           return co.questionLevelSplit.ownLevelPercent >= 70 && co.questionLevelSplit.lowerLevelPercent <= 30;
         });
       })(),
-      reason: 'Question distribution adheres to TPS cognitive standards.',
+      reason: isMechanicalCourse(course)
+        ? 'Mechanical Engineering uses flexible assessment distribution (column totals = 100%).'
+        : 'Question distribution adheres to TPS cognitive standards.',
     },
     {
       id: 11,
@@ -2070,7 +2083,8 @@ export function validateCourse(
     componentWeights,
     course.bajajAssessmentPattern,
     course.credits,
-    course.categoryLetter
+    course.categoryLetter,
+    isMechanicalCourse(course)
   ));
 
   // B7: Syllabus Modules (Theory / TCP, and optional for Practical/Bajaj if modules provided)

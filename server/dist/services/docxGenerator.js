@@ -1,5 +1,5 @@
 import { Document, Paragraph, Table, TableRow, TableCell, TextRun, AlignmentType, WidthType, BorderStyle, Footer, Header, Packer, VerticalMergeType, UnderlineType, } from 'docx';
-import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr } from '@syllabusforge/shared';
+import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
 import { getDegreeProgramHeader } from './pdfGenerator.js';
 // Table cell borders helper: clean single solid borders
 const cellBorders = {
@@ -815,6 +815,16 @@ export function buildCourseDocxElements(course, options) {
                 ],
             }));
         }
+    }
+    const assessmentNoteBody = formatAssessmentNoteText(course.assessmentNote);
+    if (assessmentNoteBody) {
+        children.push(new Paragraph({
+            spacing: { before: 80, after: 80 },
+            children: [
+                createText('Note: ', { bold: true, size: 20 }),
+                createText(assessmentNoteBody, { size: 20 }),
+            ],
+        }));
     }
     // ==================== PAGE 2 ====================
     const formatCitation = (b) => {

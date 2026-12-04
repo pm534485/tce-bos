@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
 import { Download, FileText, Printer, Loader2, AlertCircle, Edit3 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -1165,6 +1165,12 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                 </tr>
               </tbody>
             </table>
+          </div>
+        )}
+
+        {formatAssessmentNoteText(course.assessmentNote) && (
+          <div className="mt-1.5 text-xs text-black leading-snug">
+            <strong>Note:</strong> {formatAssessmentNoteText(course.assessmentNote)}
           </div>
         )}
 

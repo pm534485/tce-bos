@@ -1,4 +1,4 @@
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
 import { ConfigSettingsModel } from '../models/MasterData.js';
 
 export function getDegreeProgramHeader(course: Course): string {
@@ -811,6 +811,12 @@ export function buildCourseInnerHtml(
     </tbody>
   </table>
   `}
+  ${(() => {
+    const noteBody = formatAssessmentNoteText(course.assessmentNote);
+    if (!noteBody) return '';
+    const escaped = noteBody.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return `<div style="margin-top: 4px; font-size: 9.5pt; line-height: 1.35; color: #000;"><strong>Note:</strong> ${escaped}</div>`;
+  })()}
 
   ${isPractical ? `
   <!-- ==================== PRACTICAL: EXPERIMENTS & DESIGNERS ==================== -->

@@ -29,6 +29,8 @@ import {
   CATEGORY_OPTIONS,
   COURSE_CATEGORIES_TABLE_3,
   resolveCategoryAbbr,
+  isMechanicalCourse,
+  formatAssessmentNoteText,
   TPS_VERBS,
   LAB_OBJECTIVES,
   GENERAL_CO_POOL,
@@ -1733,6 +1735,7 @@ export const CourseWizard: React.FC = () => {
     prerequisites: '',
     courseOutcomes: [],
     assessmentMatrix: [],
+    assessmentNote: '',
     modules: [],
     textBooks: [],
     referenceBooks: [],
@@ -5357,6 +5360,14 @@ export const CourseWizard: React.FC = () => {
                                   { col: 'terminalExam', label: 'Terminal Exam (Practical)' },
                                 ];
 
+                                if (isMechanicalCourse(course)) {
+                                  return (
+                                    <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
+                                      <strong>Mechanical Engineering Assessment Rule:</strong> Only each column total must add up to <strong>100%</strong>. You can freely distribute CO marks across columns or leave individual CO cells blank.
+                                    </div>
+                                  );
+                                }
+
                                 return (
                                   <div className="mt-2.5 p-3 rounded-lg border border-slate-200 bg-slate-50/80 space-y-2 text-xs">
                                     <div className="font-bold text-slate-700">
@@ -5819,6 +5830,28 @@ export const CourseWizard: React.FC = () => {
                         })()}
                       </div>
                     )}
+
+                    {/* Optional Assessment Pattern Note (printed below table as "Note: <entered text>") */}
+                    <div className="mt-4 p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                      <label className="block text-xs font-bold text-slate-800">
+                        Assessment Pattern Note (Optional)
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={course.assessmentNote || ''}
+                        onChange={e => updateField('assessmentNote', e.target.value)}
+                        placeholder="e.g. Terminal Practical Examination will be conducted by Mechanical Department and will be evaluated by two internal examiners. Duration of the examination is 3 hours."
+                        className="w-full p-2.5 border border-slate-300 rounded-lg text-xs bg-white focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                      />
+                      <p className="text-[11px] text-slate-500">
+                        Whatever you enter here will appear below the Assessment Pattern table in the document prefixed with <strong>Note:</strong>.
+                        {formatAssessmentNoteText(course.assessmentNote) && (
+                          <span className="block mt-1 text-slate-700 bg-white px-2 py-1 rounded border border-slate-200">
+                            <strong>Preview:</strong> <strong>Note:</strong> {formatAssessmentNoteText(course.assessmentNote)}
+                          </span>
+                        )}
+                      </p>
+                    </div>
                   </div>
                 )}
 

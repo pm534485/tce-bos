@@ -67,6 +67,12 @@ export interface CourseCategoryTable3 {
 }
 export declare const COURSE_CATEGORIES_TABLE_3: CourseCategoryTable3[];
 export declare function resolveCategoryAbbr(categoryLetter?: string, currentAbbr?: string): string;
+export declare function isMechanicalCourse(course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): boolean;
+export declare function formatAssessmentNoteText(note?: string): string;
 export declare const CATEGORY_ABBREVIATIONS: readonly ["HSMC", "BSC", "ESC", "PCC", "PEC", "OEC", "EEC", "AC"];
 export type CategoryAbbreviation = typeof CATEGORY_ABBREVIATIONS[number];
 export interface CategoryOption {

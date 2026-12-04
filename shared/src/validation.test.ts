@@ -930,5 +930,48 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       expect(formatDesignerDepartment('')).toBe('');
       expect(formatDesignerDepartment('Analog Devices')).toBe('Analog Devices');
     });
+
+    it('should allow flexible Mechanical Engineering assessment pattern as long as columns total 100% and format Note', async () => {
+      const { isMechanicalCourse, formatAssessmentNoteText } = await import('./constants.js');
+      expect(isMechanicalCourse({ department: 'Mechanical Engineering', programmeCode: 'ME' })).toBe(true);
+      expect(isMechanicalCourse({ programmeCode: 'WR' })).toBe(true);
+      expect(isMechanicalCourse({ department: 'Computer Science and Engineering', programmeCode: 'CS' })).toBe(false);
+
+      expect(formatAssessmentNoteText('Conducted by Mechanical Dept')).toBe('Conducted by Mechanical Dept');
+      expect(formatAssessmentNoteText('*Note: Duration is 3 hours.')).toBe('Duration is 3 hours.');
+
+      const mechCos: CourseOutcome[] = [
+        { coNo: 'CO1', statement: 'CO 1', tpsLevel: 2, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO2', statement: 'CO 2', tpsLevel: 3, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO3', statement: 'CO 3', tpsLevel: 3, domain: 'Affective', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO4', statement: 'CO 4', tpsLevel: 4, domain: 'Psychomotor', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO5', statement: 'CO 5', tpsLevel: 3, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+      ];
+      // Practical: CO3, CO4, CO5 have 0 in Model & Terminal (non-60/20/20), columns still total 100
+      const mechPracticalMatrix = [
+        { coNo: 'CO1', practicalCa: 20, practicalModel: 50, terminalExam: 50 },
+        { coNo: 'CO2', practicalCa: 20, practicalModel: 50, terminalExam: 50 },
+        { coNo: 'CO3', practicalCa: 20, practicalModel: 0, terminalExam: 0 },
+        { coNo: 'CO4', practicalCa: 20, practicalModel: 0, terminalExam: 0 },
+        { coNo: 'CO5', practicalCa: 20, practicalModel: 0, terminalExam: 0 },
+      ];
+      // Non-mechanical rejects non-60/20/20
+      const resNonMech = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, false);
+      expect(resNonMech.some(e => e.id.includes('B6_LAB_DOMAIN_WEIGHTS'))).toBe(true);
+      // Mechanical passes with 0 errors
+      const resMechPrac = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, true);
+      expect(resMechPrac.filter(e => e.severity === 'error')).toHaveLength(0);
+
+      // Mechanical Theory allows blank COs (e.g. CO5 = 0) as long as all columns sum to 100
+      const mechTheoryMatrix = [
+        { coNo: 'CO1', cat1: 50, assignment1: 50, cat2: 50, assignment2: 50, terminalExam: 50 },
+        { coNo: 'CO2', cat1: 50, assignment1: 50, cat2: 50, assignment2: 50, terminalExam: 50 },
+        { coNo: 'CO3', cat1: 0, assignment1: 0, cat2: 0, assignment2: 0, terminalExam: 0 },
+        { coNo: 'CO4', cat1: 0, assignment1: 0, cat2: 0, assignment2: 0, terminalExam: 0 },
+        { coNo: 'CO5', cat1: 0, assignment1: 0, cat2: 0, assignment2: 0, terminalExam: 0 },
+      ];
+      const resMechTheory = validateAssessmentPattern('THEORY', mechCos, mechTheoryMatrix, 3, undefined, undefined, 3, 'C', true);
+      expect(resMechTheory).toHaveLength(0);
+    });
   });
 });

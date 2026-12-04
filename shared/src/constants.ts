@@ -476,6 +476,26 @@ export function resolveCategoryAbbr(categoryLetter?: string, currentAbbr?: strin
   return currentAbbr || '';
 }
 
+export function isMechanicalCourse(course?: { department?: string; programmeCode?: string; courseCode?: string } | null): boolean {
+  if (!course) return false;
+  const dept = (course.department || '').trim().toLowerCase();
+  if (dept.includes('mechanical')) return true;
+  const prog = (course.programmeCode || '').trim().toUpperCase();
+  if (prog === 'ME' || prog === 'WR') return true;
+  const code = (course.courseCode || '').trim().toUpperCase();
+  if (code.length >= 4) {
+    const pCode = code.substring(2, 4);
+    if (pCode === 'ME' || pCode === 'WR') return true;
+  }
+  return false;
+}
+
+export function formatAssessmentNoteText(note?: string): string {
+  const raw = (note || '').trim();
+  if (!raw) return '';
+  return raw.replace(/^\*?\s*note\s*:\s*/i, '').trim();
+}
+
 export const CATEGORY_ABBREVIATIONS = [
   'HSMC', // Humanities and Social Sciences including Management Courses
   'BSC',  // Basic Science Courses
