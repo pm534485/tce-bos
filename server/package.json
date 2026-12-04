@@ -8,6 +8,7 @@
     "start": "node dist/index.js",
     "seed": "tsx src/scripts/seed.ts",
     "backup": "tsx src/scripts/backup.ts",
+    "backup:drive": "tsx src/scripts/backupToDrive.ts",
     "restore": "tsx src/scripts/restore.ts"
   },
   "dependencies": {
