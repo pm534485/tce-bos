@@ -46,7 +46,10 @@ export const ReviewWorkspace: React.FC = () => {
   ]);
 
   // Selected Department for reviewing courses (defaults to coordinator's department, or first available)
-  const [selectedDept, setSelectedDept] = useState<string>(user?.department || 'Civil Engineering');
+  const initialDept = user?.department === 'Data Science'
+    ? 'Applied Mathematics and Computational Science (AMCS)'
+    : (user?.department || 'Civil Engineering');
+  const [selectedDept, setSelectedDept] = useState<string>(initialDept);
 
   // Search filters (Course Code, Course Name, Course Type)
   const [searchCode, setSearchCode] = useState<string>('');
@@ -147,7 +150,7 @@ export const ReviewWorkspace: React.FC = () => {
       const deptFiltered = Array.isArray(data)
         ? data.filter(c => {
             if (!c) return false;
-            const cDept = (c.department || getDepartmentForProgramme(c.programmeCode) || '').trim().toLowerCase();
+            const cDept = (getDepartmentForProgramme(c.programmeCode) || c.department || '').trim().toLowerCase();
             return !selectedDept || cDept === selectedDept.trim().toLowerCase();
           })
         : [];

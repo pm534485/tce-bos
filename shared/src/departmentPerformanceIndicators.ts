@@ -769,7 +769,7 @@ export function getDepartmentPerformanceIndicators(
   // 1. Mechanical
   if (
     deptNorm.includes('mechanical') ||
-    progNorm === 'ME'
+    ['ME', 'WR'].includes(progNorm)
   ) {
     return MECHANICAL_PERFORMANCE_INDICATORS;
   }
@@ -831,6 +831,7 @@ export function getDepartmentPerformanceIndicators(
   if (
     deptNorm.includes('data science') ||
     deptNorm.includes('applied mathematics') ||
+    deptNorm.includes('amcs') ||
     deptNorm === 'mathematics' ||
     progNorm === 'DS'
   ) {

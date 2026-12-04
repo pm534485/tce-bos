@@ -753,7 +753,7 @@ export function getDepartmentPerformanceIndicators(department, programmeCode, de
     }
     // 1. Mechanical
     if (deptNorm.includes('mechanical') ||
-        progNorm === 'ME') {
+        ['ME', 'WR'].includes(progNorm)) {
         return MECHANICAL_PERFORMANCE_INDICATORS;
     }
     // 2. Mechatronics
@@ -794,6 +794,7 @@ export function getDepartmentPerformanceIndicators(department, programmeCode, de
     // 8. AMCS / Data Science (DS, Mathematics)
     if (deptNorm.includes('data science') ||
         deptNorm.includes('applied mathematics') ||
+        deptNorm.includes('amcs') ||
         deptNorm === 'mathematics' ||
         progNorm === 'DS') {
         return AMCS_PERFORMANCE_INDICATORS;

@@ -6,6 +6,7 @@ export const PROGRAMME_CODES = [
     { code: 'PB', name: 'Construction Engineering and Management', department: 'Civil Engineering' },
     // Mechanical Engineering
     { code: 'ME', name: 'Mechanical Engineering', department: 'Mechanical Engineering' },
+    { code: 'WR', name: 'Mechanical Engineering - WP', department: 'Mechanical Engineering' },
     // Mechatronics
     { code: 'MT', name: 'Mechatronics', department: 'Mechatronics' },
     // Electrical and Electronics Engineering
@@ -24,8 +25,8 @@ export const PROGRAMME_CODES = [
     { code: 'CB', name: 'Computer Science and Business Systems', department: 'Computer Science and Business Systems' },
     // Computer Applications
     { code: 'CA', name: 'Computer Applications (MCA)', department: 'Computer Applications' },
-    // Data Science
-    { code: 'DS', name: 'Data Science (Five Years)', department: 'Data Science' },
+    // AMCS (Applied Mathematics and Computational Science)
+    { code: 'DS', name: 'Data Science (Five Years)', department: 'Applied Mathematics and Computational Science (AMCS)' },
     // Artificial Intelligence and Machine Learning
     { code: 'AM', name: 'Artificial Intelligence and Machine Learning', department: 'Artificial Intelligence and Machine Learning' },
     // Fashion Technology
@@ -44,7 +45,7 @@ export const DEPARTMENT_OPTIONS = [
     'Computer Science and Engineering',
     'Computer Science and Business Systems',
     'Computer Applications',
-    'Data Science',
+    'Applied Mathematics and Computational Science (AMCS)',
     'Artificial Intelligence and Machine Learning',
     'Electronics and Communication Engineering',
     'Electronics Engineering (VLSI Design and Technology)',
@@ -153,11 +154,14 @@ export function formatDesignerDepartment(dept) {
         lower === 'ca') {
         return 'Department of CA';
     }
-    // Data Science
-    if (lower === 'data science' ||
+    // AMCS (Applied Mathematics and Computational Science)
+    if (lower === 'applied mathematics and computational science (amcs)' ||
+        lower === 'applied mathematics and computational science' ||
+        lower === 'amcs' ||
+        lower === 'data science' ||
         lower === 'data science (five years)' ||
         lower === 'ds') {
-        return 'Department of Data Science';
+        return 'Department of AMCS';
     }
     // Mechatronics
     if (lower === 'mechatronics' ||
@@ -208,7 +212,7 @@ export const DESIGNER_DEPARTMENT_OPTIONS = [
     'Department of AIML',
     'Department of CSBS',
     'Department of CA',
-    'Department of Data Science',
+    'Department of AMCS',
     'Department of Mechatronics',
     'Department of FT',
     'Department of Mathematics',
@@ -272,6 +276,9 @@ export function getProgrammesForDepartment(dept) {
         'Artificial Intelligence and Machine Learning': ['AM'],
         'Computer Science and Business Systems': ['CB'],
         'Computer Applications': ['CA'],
+        'Applied Mathematics and Computational Science (AMCS)': ['DS'],
+        'Applied Mathematics and Computational Science': ['DS'],
+        'AMCS': ['DS'],
         'Data Science': ['DS'],
         'Electronics and Communication Engineering': ['EC', 'EL', 'PC'],
         'Electronics Engineering (VLSI Design and Technology)': ['EL'],
@@ -280,7 +287,7 @@ export function getProgrammesForDepartment(dept) {
         'Fashion Technology': ['FT'],
         'Information Technology': ['IT'],
         'Mathematics': ['MA'],
-        'Mechanical Engineering': ['ME'],
+        'Mechanical Engineering': ['ME', 'WR'],
         'Mechatronics': ['MT'],
         'Physics': ['PH'],
         'First Year / Interdisciplinary': ['CC'],

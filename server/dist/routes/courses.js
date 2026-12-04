@@ -66,9 +66,13 @@ router.get('/', authenticate, async (req, res) => {
             const targetDept = req.query.department ? String(req.query.department).trim() : (req.user.role === 'ADMIN' ? '' : req.user.department);
             if (targetDept) {
                 const deptProgs = getProgrammesForDepartment(targetDept).map(p => p.code);
+                const deptAliases = [targetDept];
+                if (targetDept.toLowerCase().includes('applied mathematics') || targetDept.toLowerCase().includes('amcs')) {
+                    deptAliases.push('Data Science', 'Applied Mathematics and Computational Science', 'AMCS');
+                }
                 andConditions.push({
                     $or: [
-                        { department: { $regex: `^${escapeRegex(targetDept)}$`, $options: 'i' } },
+                        ...deptAliases.map(d => ({ department: { $regex: `^${escapeRegex(d)}$`, $options: 'i' } })),
                         ...(deptProgs.length > 0 ? [{ programmeCode: { $in: deptProgs } }] : []),
                     ],
                 });
@@ -108,6 +112,11 @@ router.get('/', authenticate, async (req, res) => {
             const obj = c.toObject();
             if (obj.categoryLetter) {
                 obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
+            }
+            if (obj.programmeCode) {
+                const canonicalDept = getDepartmentForProgramme(obj.programmeCode);
+                if (canonicalDept)
+                    obj.department = canonicalDept;
             }
             return obj;
         });
@@ -185,6 +194,11 @@ router.get('/:id', authenticate, async (req, res) => {
         const obj = course.toObject();
         if (obj.categoryLetter) {
             obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
+        }
+        if (obj.programmeCode) {
+            const canonicalDept = getDepartmentForProgramme(obj.programmeCode);
+            if (canonicalDept)
+                obj.department = canonicalDept;
         }
         res.json(obj);
     }

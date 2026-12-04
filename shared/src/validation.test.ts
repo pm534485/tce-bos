@@ -814,10 +814,12 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
 
   describe('Department-Specific Performance Indicators', () => {
     it('should return department-specific PIs for all 7 designated departments', () => {
-      // 1. Mechanical
+      // 1. Mechanical (ME & WR)
       const mechPis = getDepartmentPerformanceIndicators('Mechanical Engineering', 'ME', PERFORMANCE_INDICATORS);
       expect(mechPis.length).toBe(82);
       expect(mechPis.some(p => p.descriptor.includes('mechanical engineering problems'))).toBe(true);
+      const wrPis = getDepartmentPerformanceIndicators('Mechanical Engineering', 'WR', PERFORMANCE_INDICATORS);
+      expect(wrPis.length).toBe(82);
 
       // 2. Mechatronics
       const mtPis = getDepartmentPerformanceIndicators('Mechatronics Engineering', 'MT', PERFORMANCE_INDICATORS);
@@ -840,7 +842,7 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       expect(civilPis.some(p => p.descriptor.includes('Civil engineering problems'))).toBe(true);
 
       // 6. AMCS
-      const amcsPis = getDepartmentPerformanceIndicators('Data Science', 'DS', PERFORMANCE_INDICATORS);
+      const amcsPis = getDepartmentPerformanceIndicators('Applied Mathematics and Computational Science (AMCS)', 'DS', PERFORMANCE_INDICATORS);
       expect(amcsPis.length).toBe(83);
       expect(amcsPis.some(p => p.descriptor.includes('data science problems'))).toBe(true);
 
@@ -922,6 +924,8 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       expect(formatDesignerDepartment('Mechanical Engineering')).toBe('Department of Mech');
       expect(formatDesignerDepartment('Civil Engineering')).toBe('Department of Civil');
       expect(formatDesignerDepartment('Artificial Intelligence and Machine Learning')).toBe('Department of AIML');
+      expect(formatDesignerDepartment('Applied Mathematics and Computational Science (AMCS)')).toBe('Department of AMCS');
+      expect(formatDesignerDepartment('Data Science')).toBe('Department of AMCS');
       expect(formatDesignerDepartment('Department of ECE')).toBe('Department of ECE');
       expect(formatDesignerDepartment('')).toBe('');
       expect(formatDesignerDepartment('Analog Devices')).toBe('Analog Devices');

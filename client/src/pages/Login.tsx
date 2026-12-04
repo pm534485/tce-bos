@@ -65,7 +65,7 @@ export const Login: React.FC = () => {
     { department: 'Mechanical Engineering', email: 'bos.mech@tce.edu', defaultPassword: 'MechBos@2026' },
     { department: 'Information Technology', email: 'bos.it@tce.edu', defaultPassword: 'ItBos@2026' },
     { department: 'Mechatronics', email: 'bos.mect@tce.edu', defaultPassword: 'MectBos@2026' },
-    { department: 'Data Science', email: 'bos.ds@tce.edu', defaultPassword: 'DsBos@2026' },
+    { department: 'Applied Mathematics and Computational Science (AMCS)', email: 'bos.ds@tce.edu', defaultPassword: 'DsBos@2026' },
     { department: 'Computer Applications', email: 'bos.ca@tce.edu', defaultPassword: 'CaBos@2026' },
     { department: 'Computer Science and Business Systems', email: 'bos.csbs@tce.edu', defaultPassword: 'CsbsBos@2026' },
     { department: 'Fashion Technology', email: 'bos.ft@tce.edu', defaultPassword: 'FtBos@2026' },

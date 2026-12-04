@@ -4,7 +4,7 @@ export interface ProgrammeCode {
     department: string;
 }
 export declare const PROGRAMME_CODES: ProgrammeCode[];
-export declare const DEPARTMENT_OPTIONS: readonly ["Civil Engineering", "Chemistry", "Computer Science and Engineering", "Computer Science and Business Systems", "Computer Applications", "Data Science", "Artificial Intelligence and Machine Learning", "Electronics and Communication Engineering", "Electronics Engineering (VLSI Design and Technology)", "Electrical and Electronics Engineering", "English", "Fashion Technology", "Information Technology", "Mathematics", "Mechanical Engineering", "Mechatronics", "Physics", "First Year / Interdisciplinary"];
+export declare const DEPARTMENT_OPTIONS: readonly ["Civil Engineering", "Chemistry", "Computer Science and Engineering", "Computer Science and Business Systems", "Computer Applications", "Applied Mathematics and Computational Science (AMCS)", "Artificial Intelligence and Machine Learning", "Electronics and Communication Engineering", "Electronics Engineering (VLSI Design and Technology)", "Electrical and Electronics Engineering", "English", "Fashion Technology", "Information Technology", "Mathematics", "Mechanical Engineering", "Mechatronics", "Physics", "First Year / Interdisciplinary"];
 export type DepartmentName = typeof DEPARTMENT_OPTIONS[number];
 export declare const SALUTATION_OPTIONS: readonly ["Dr.", "Mr.", "Ms.", "Mrs.", "Er.", "Prof."];
 export type Salutation = typeof SALUTATION_OPTIONS[number];
@@ -17,7 +17,7 @@ export declare function formatDesignerName(designer: {
  * e.g. "Electronics and Communication Engineering" -> "Department of ECE"
  */
 export declare function formatDesignerDepartment(dept?: string): string;
-export declare const DESIGNER_DEPARTMENT_OPTIONS: readonly ["Department of ECE", "Department of CSE", "Department of EEE", "Department of IT", "Department of Mech", "Department of Civil", "Department of AIML", "Department of CSBS", "Department of CA", "Department of Data Science", "Department of Mechatronics", "Department of FT", "Department of Mathematics", "Department of Physics", "Department of Chemistry", "Department of English"];
+export declare const DESIGNER_DEPARTMENT_OPTIONS: readonly ["Department of ECE", "Department of CSE", "Department of EEE", "Department of IT", "Department of Mech", "Department of Civil", "Department of AIML", "Department of CSBS", "Department of CA", "Department of AMCS", "Department of Mechatronics", "Department of FT", "Department of Mathematics", "Department of Physics", "Department of Chemistry", "Department of English"];
 /**
  * Standardize module heading title to ensure consistent numbering and bold formatting.
  * e.g. "MOSFET Physics" -> "Module 1: MOSFET Physics"

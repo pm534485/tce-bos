@@ -16,6 +16,7 @@ export function getDegreeProgramHeader(course: Course): string {
     'CSE': 'B.E. (CSE)',
     'IT': 'B.Tech. (IT)',
     'ME': 'B.E. (MECH)',
+    'WR': 'B.E. (Mechanical Engineering - WP)',
     'CE': 'B.E. (CIVIL)',
     'CA': 'MCA',
     'MCA': 'MCA',

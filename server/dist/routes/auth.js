@@ -76,10 +76,10 @@ export const PREDEFINED_COORDINATORS = [
         programmeAccess: ['CA'],
     },
     {
-        department: 'Data Science',
+        department: 'Applied Mathematics and Computational Science (AMCS)',
         email: 'bos.ds@tce.edu',
         defaultPassword: 'DsBos@2026',
-        name: 'BOS Coordinator - Data Science',
+        name: 'BOS Coordinator - AMCS',
         programmeAccess: ['DS'],
     },
     {
@@ -459,8 +459,8 @@ router.post('/google', async (req, res) => {
             else if (isDeptPattern(['csbs'])) {
                 department = 'Computer Science and Business Systems';
             }
-            else if (isDeptPattern(['ds'])) {
-                department = 'Data Science';
+            else if (isDeptPattern(['ds', 'amcs'])) {
+                department = 'Applied Mathematics and Computational Science (AMCS)';
             }
             else if (isDeptPattern(['mect', 'mt'])) {
                 department = 'Mechatronics';
