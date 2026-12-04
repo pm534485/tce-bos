@@ -1410,8 +1410,20 @@ export interface CourseHoursCriteria {
   description: string;
 }
 
-export function getExpectedHoursCriteria(credits: number): CourseHoursCriteria {
+export function getExpectedHoursCriteria(credits: number, isMechanical = false): CourseHoursCriteria {
   const c = Number(credits) || 0;
+  if (isMechanical && c > 0) {
+    const minHours = c * 12;
+    const maxHours = Math.ceil(Number((minHours * 1.15).toFixed(6)));
+    if (minHours === maxHours) {
+      return { minHours, maxHours, description: `${minHours} hours (${c} credit${c === 1 ? '' : 's'})` };
+    }
+    return {
+      minHours,
+      maxHours,
+      description: `${minHours} to ${maxHours} hours (${c} credit${c === 1 ? '' : 's'}, +15% allowance)`,
+    };
+  }
   if (c === 1) {
     return { minHours: 12, maxHours: 14, description: '12 to 14 hours (1 credit)' };
   }
@@ -1434,13 +1446,16 @@ export function validateLectureSchedule(
   modules: SyllabusModule[],
   credits: number,
   L = 0,
-  lectureScheduleItems?: LectureScheduleItem[]
+  lectureScheduleItems?: LectureScheduleItem[],
+  isMechanical = false
 ): ValidationRuleResult[] {
   const results: ValidationRuleResult[] = [];
 
   const totalPeriods = (modules || []).reduce((sum, m) => sum + (Number(m.periods) || 0), 0);
   const effectiveCredits = courseType === 'TCP' && L > 0 ? L : credits;
-  const criteria = getExpectedHoursCriteria(effectiveCredits);
+  const criteria = getExpectedHoursCriteria(effectiveCredits, isMechanical);
+  const isValidPeriodNumber = (pNum: number) =>
+    !isNaN(pNum) && Number.isInteger(pNum) && (isMechanical ? pNum >= 1 : (pNum === 1 || pNum === 2));
 
   if (courseType === 'THEORY' || courseType === 'TCP') {
     if (totalPeriods > 0 && (totalPeriods < criteria.minHours || totalPeriods > criteria.maxHours)) {
@@ -1458,8 +1473,9 @@ export function validateLectureSchedule(
 
     if (lectureScheduleItems && lectureScheduleItems.length > 0) {
       const scheduleTotal = lectureScheduleItems.reduce((sum, item) => {
+        if (item.periods === '' || item.periods === null || item.periods === undefined) return sum;
         const p = Number(item.periods);
-        return sum + ((p === 1 || p === 2) ? p : 0);
+        return sum + (isValidPeriodNumber(p) ? p : 0);
       }, 0);
       if (scheduleTotal < criteria.minHours || scheduleTotal > criteria.maxHours) {
         const diffText = scheduleTotal < criteria.minHours
@@ -1484,15 +1500,19 @@ export function validateLectureSchedule(
         }
 
         const pNum = Number(item.periods);
-        const isValid = !isNaN(pNum) && Number.isInteger(pNum) && (pNum === 1 || pNum === 2) && item.periods !== '' && item.periods !== null && item.periods !== undefined;
+        const isValid = isValidPeriodNumber(pNum) && item.periods !== '' && item.periods !== null && item.periods !== undefined;
 
         if (!isValid) {
           results.push({
             id: `B9_SCHEDULE_ROW_PERIODS_MAX_${rIdx}`,
             field: `lectureScheduleItems.${rIdx}.periods`,
             severity: 'error',
-            message: `Topic ${item.moduleNo || rIdx + 1}: Enter 1 or 2 hours (found ${item.periods !== undefined && item.periods !== null && item.periods !== '' ? item.periods : 'empty'}).`,
-            fixHint: 'Select 1 or 2 periods for this topic.',
+            message: isMechanical
+              ? `Topic ${item.moduleNo || rIdx + 1}: Enter 1, 2, or >2 hours (found ${item.periods !== undefined && item.periods !== null && item.periods !== '' ? item.periods : 'empty'}).`
+              : `Topic ${item.moduleNo || rIdx + 1}: Enter 1 or 2 hours (found ${item.periods !== undefined && item.periods !== null && item.periods !== '' ? item.periods : 'empty'}).`,
+            fixHint: isMechanical
+              ? 'Select 1 or 2 hours, or enter a value greater than 2 for this topic.'
+              : 'Select 1 or 2 periods for this topic.',
           });
         }
       });
@@ -2002,7 +2022,7 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
       passed: (() => {
         const totalPeriods = (course.modules || []).reduce((sum, m) => sum + (Number(m.periods) || 0), 0);
         if (totalPeriods === 0) return true; // Periods omitted from syllabus modules
-        const criteria = getExpectedHoursCriteria(course.credits);
+        const criteria = getExpectedHoursCriteria(course.credits, isMechanicalCourse(course));
         return totalPeriods >= criteria.minHours && totalPeriods <= criteria.maxHours;
       })(),
       reason: (() => {
@@ -2010,7 +2030,7 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
         if (totalPeriods === 0) {
           return 'Periods not mentioned in syllabus modules (as per institutional format).';
         }
-        const criteria = getExpectedHoursCriteria(course.credits);
+        const criteria = getExpectedHoursCriteria(course.credits, isMechanicalCourse(course));
         if (totalPeriods < criteria.minHours) {
           return `Error: ${totalPeriods} hrs assigned; short by ${criteria.minHours - totalPeriods} hrs (required criteria: ${criteria.description}). Please correct module hours.`;
         }
@@ -2122,7 +2142,8 @@ export function validateCourse(
       course.modules || [],
       course.credits,
       course.L,
-      course.lectureScheduleItems
+      course.lectureScheduleItems,
+      isMechanicalCourse(course)
     ));
   }
 

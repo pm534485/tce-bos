@@ -88,6 +88,74 @@ export const VALID_UNIQUE_LETTERS = [
   'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'
 ];
 
+const CustomOverTwoPeriodInput: React.FC<{
+  value: number | string | undefined;
+  isInvalid?: boolean;
+  onCommit: (val: number | '') => void;
+}> = ({ value, isInvalid, onCommit }) => {
+  const numVal = Number(value);
+  const initialDisplay = value !== '' && value !== undefined && value !== null && !isNaN(numVal) && numVal > 2
+    ? String(numVal)
+    : '';
+  const [text, setText] = useState(initialDisplay);
+  const [isFocused, setIsFocused] = useState(false);
+
+  useEffect(() => {
+    if (!isFocused) {
+      const n = Number(value);
+      setText(value !== '' && value !== undefined && value !== null && !isNaN(n) && n > 2 ? String(n) : '');
+    }
+  }, [value, isFocused]);
+
+  const isOverTwoActive = value !== '' && value !== undefined && value !== null && !isNaN(numVal) && numVal > 2;
+
+  return (
+    <input
+      type="number"
+      min={1}
+      step={1}
+      value={text}
+      placeholder=">2"
+      title="Enter custom hours greater than 2 (e.g., 3, 4)"
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => {
+        setIsFocused(false);
+        const trimmed = text.trim();
+        if (!trimmed) {
+          onCommit('');
+          return;
+        }
+        const parsed = parseInt(trimmed, 10);
+        if (!isNaN(parsed) && parsed >= 1) {
+          onCommit(parsed);
+          setText(parsed > 2 ? String(parsed) : '');
+        } else {
+          setText('');
+        }
+      }}
+      onChange={e => {
+        const raw = e.target.value;
+        setText(raw);
+        if (raw.trim() === '') {
+          onCommit('');
+          return;
+        }
+        const parsed = parseInt(raw, 10);
+        if (!isNaN(parsed) && parsed >= 1) {
+          onCommit(parsed);
+        }
+      }}
+      className={`w-12 px-1 py-0.5 text-xs font-black text-center rounded-md border transition-all focus:outline-none focus:ring-2 focus:ring-emerald-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
+        isOverTwoActive
+          ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs placeholder-emerald-200'
+          : isInvalid
+          ? 'bg-white text-slate-700 border-rose-300 placeholder-slate-400'
+          : 'bg-white text-slate-700 border-slate-300 placeholder-slate-400'
+      }`}
+    />
+  );
+};
+
 // Helper: split subtopic strings by commas, dashes/hyphens (-), en/em dashes (–, —), semicolons, or newlines
 export const splitSubtopics = (raw: string | string[]): string[] => {
   if (!raw) return [];
@@ -1804,6 +1872,7 @@ export const CourseWizard: React.FC = () => {
             );
           }
           if (fetched.lectureScheduleItems && fetched.lectureScheduleItems.length > 0) {
+            const allowOverTwo = isMechanicalCourse(fetched);
             fetched.lectureScheduleItems = fetched.lectureScheduleItems.map(item => {
               const isHeader = !item.moduleNo || !item.moduleNo.includes('.');
               const hasSubtopics = isHeader && fetched.lectureScheduleItems?.some(x => x.moduleNo.startsWith(`${item.moduleNo}.`));
@@ -1811,7 +1880,8 @@ export const CourseWizard: React.FC = () => {
                 return item;
               }
               const p = Number(item.periods);
-              if (p !== 1 && p !== 2) {
+              const isValidLoaded = !isNaN(p) && Number.isInteger(p) && (allowOverTwo ? p >= 1 : (p === 1 || p === 2));
+              if (!isValidLoaded) {
                 return { ...item, periods: '' };
               }
               return item;
@@ -2352,7 +2422,8 @@ export const CourseWizard: React.FC = () => {
         if (scheduleErrors.length > 0) {
           const rowErrs = scheduleErrors.filter(e => e.id?.includes('B9_SCHEDULE_ROW_PERIODS'));
           if (rowErrs.length > 0) {
-            return `Some topics need hours (1 or 2): ${rowErrs.map(r => r.message.split(':')[0]).join(', ')}. Enter 1 or 2 hours to continue.`;
+            const isMech = isMechanicalCourse(course);
+            return `Some topics need hours (${isMech ? '1, 2, or >2' : '1 or 2'}): ${rowErrs.map(r => r.message.split(':')[0]).join(', ')}. ${isMech ? 'Enter hours' : 'Enter 1 or 2 hours'} to continue.`;
           }
           return `${scheduleErrors[0].message}`;
         }
@@ -6027,10 +6098,11 @@ export const CourseWizard: React.FC = () => {
                         {/* Hierarchical Course Contents and Lecture Schedule */}
                         <div className="pt-6 border-t border-slate-200 space-y-4">
                           {(() => {
+                            const isMech = isMechanicalCourse(course);
                             const effectiveLectureCredits = ((course.courseType === 'TCP' || course.courseType === 'BAJAJ') && (course.L || 0) > 0) ? course.L : course.credits;
                             const lectureCriteria = course.courseType === 'BAJAJ'
                               ? { minHours: (Number(course.L) || 0) * 14, maxHours: (Number(course.L) || 0) * 14, description: `${(Number(course.L) || 0) * 14} Lecture Hours (14 hrs/credit)` }
-                              : getExpectedHoursCriteria(effectiveLectureCredits);
+                              : getExpectedHoursCriteria(effectiveLectureCredits, isMech);
 
                             const handleSyncFromModules = () => {
                               if (!course.modules || course.modules.length === 0) return;
@@ -6264,7 +6336,9 @@ export const CourseWizard: React.FC = () => {
                                       )}
                                     </h3>
                                     <p className="text-xs text-slate-500 mt-0.5">
-                                      Total hours must satisfy {lectureCriteria.description}: 1 cr = 12–14 hrs, 2 cr = 24–28 hrs, 3 cr = 36 hrs, 4 cr = 48 hrs.
+                                      {isMech
+                                        ? `Total hours must satisfy ${lectureCriteria.description}: 1 cr = 12–14 hrs, 2 cr = 24–28 hrs, 3 cr = 36–42 hrs, 4 cr = 48–56 hrs.`
+                                        : `Total hours must satisfy ${lectureCriteria.description}: 1 cr = 12–14 hrs, 2 cr = 24–28 hrs, 3 cr = 36 hrs, 4 cr = 48 hrs.`}
                                     </p>
                                   </div>
 
@@ -6290,7 +6364,7 @@ export const CourseWizard: React.FC = () => {
                                   </div>
                                 </div>
 
-                                {/* Bright Notice: Hours must be 1 or 2 for a topic */}
+                                {/* Bright Notice: Hours limit per topic */}
                                 <div className="bg-gradient-to-r from-amber-50 to-yellow-50 border-2 border-amber-300 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-amber-950 shadow-xs">
                                   <div className="flex items-center space-x-2.5">
                                     <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-amber-400 text-amber-950 font-black text-sm flex-shrink-0 shadow-xs">
@@ -6298,27 +6372,35 @@ export const CourseWizard: React.FC = () => {
                                     </span>
                                     <div className="text-xs">
                                       <span className="font-extrabold text-amber-950 text-sm tracking-tight block">
-                                        Topic Period Limit: 1–2 Hours per Topic
+                                        {isMech
+                                          ? 'Topic Period Selection: 1–2 Hours or Custom (>2 hrs) per Topic'
+                                          : 'Topic Period Limit: 1–2 Hours per Topic'}
                                       </span>
                                       <span className="text-amber-800 font-medium">
-                                        In accordance with TCE guidelines, lecture periods for an individual topic or subtopic must be 1 or 2 hours (valid values: 1 or 2 periods).
+                                        {isMech
+                                          ? 'Select 1 hr or 2 hrs, or enter a value greater than 2 in the adjacent box for Mechanical Engineering.'
+                                          : 'In accordance with TCE guidelines, lecture periods for an individual topic or subtopic must be 1 or 2 hours (valid values: 1 or 2 periods).'}
                                       </span>
                                     </div>
                                   </div>
                                   <div className="flex items-center space-x-1.5 self-start sm:self-center">
                                     <span className="px-2.5 py-1 bg-amber-200 border border-amber-400 text-amber-950 text-[11px] font-black rounded-lg uppercase tracking-wider shadow-xs whitespace-nowrap">
-                                      LIMIT: 1–2 HRS / TOPIC
+                                      {isMech ? 'LIMIT: 1–2 OR >2 HRS' : 'LIMIT: 1–2 HRS / TOPIC'}
                                     </span>
                                   </div>
                                 </div>
 
-                                {/* Attention Banner: Some topics need hours (1 or 2) */}
+                                {/* Attention Banner: Some topics need hours */}
                                 {(() => {
                                   const invalidScheduleRows = scheduleItems.filter((x) => {
                                     const isHeader = !x.moduleNo || !x.moduleNo.includes('.');
                                     const hasSubtopics = isHeader && scheduleItems.some(sub => sub.moduleNo.startsWith(`${x.moduleNo}.`));
                                     if (isHeader && hasSubtopics && (x.periods === '' || x.periods === undefined || x.periods === null)) {
                                       return false;
+                                    }
+                                    if (isMech) {
+                                      const p = Number(x.periods);
+                                      return x.periods === '' || x.periods === undefined || x.periods === null || isNaN(p) || !Number.isInteger(p) || p < 1;
                                     }
                                     return x.periods !== 1 && x.periods !== 2;
                                   });
@@ -6332,13 +6414,13 @@ export const CourseWizard: React.FC = () => {
                                       </span>
                                       <div className="text-xs space-y-0.5">
                                         <span className="font-extrabold text-rose-900 block text-sm">
-                                          Some topics need hours (1 or 2)
+                                          {isMech ? 'Some topics need hours (1, 2, or >2)' : 'Some topics need hours (1 or 2)'}
                                         </span>
                                         <span className="text-rose-700">
-                                          The following topic(s) require 1 or 2 hours to be selected:{' '}
+                                          The following topic(s) require {isMech ? 'hours (1, 2, or >2)' : '1 or 2 hours'} to be entered:{' '}
                                           <strong className="text-rose-900">
                                             {invalidScheduleRows.map(r => r.moduleNo ? `Topic ${r.moduleNo}` : 'Custom topic').join(', ')}
-                                          </strong>. Please select 1 or 2 hours for each topic row.
+                                          </strong>. {isMech ? 'Please select 1 or 2 hours, or enter >2 hours for each topic row.' : 'Please select 1 or 2 hours for each topic row.'}
                                         </span>
                                       </div>
                                     </div>
@@ -6351,11 +6433,11 @@ export const CourseWizard: React.FC = () => {
                                       <tr>
                                         <th className="p-2.5 border-b w-28 text-center">Module No.</th>
                                         <th className="p-2.5 border-b min-w-[280px]">Topics</th>
-                                        <th className="p-2.5 border-b w-32 text-center">
+                                        <th className={`p-2.5 border-b ${isMech ? 'w-44' : 'w-32'} text-center`}>
                                           <div className="flex flex-col items-center">
                                             <span>No. of Periods</span>
                                             <span className="mt-0.5 px-1.5 py-0.2 bg-amber-200 border border-amber-400 text-amber-950 text-[10px] font-black rounded uppercase tracking-wider">
-                                              1–2 hrs
+                                              {isMech ? '1–2 or >2 hrs' : '1–2 hrs'}
                                             </span>
                                           </div>
                                         </th>
@@ -6524,10 +6606,14 @@ export const CourseWizard: React.FC = () => {
                                                 </div>
                                               </td>
 
-                                              {/* Periods column: strictly 1 or 2, toggle buttons */}
+                                              {/* Periods column: 1 hr, 2 hrs toggle buttons (plus >2 input for Mechanical) */}
                                               <td className="p-2 text-center align-middle">
                                                 {(() => {
-                                                  const isMissing = (!isHeader || !subtopicsCount) && item.periods !== 1 && item.periods !== 2;
+                                                  const pNum = Number(item.periods);
+                                                  const isValidRow = isMech
+                                                    ? (item.periods !== '' && item.periods !== undefined && item.periods !== null && !isNaN(pNum) && Number.isInteger(pNum) && pNum >= 1)
+                                                    : (item.periods === 1 || item.periods === 2);
+                                                  const isMissing = (!isHeader || !subtopicsCount) && !isValidRow;
 
                                                   if (isHeader && subtopicsCount > 0 && (item.periods === '' || item.periods === undefined || item.periods === null)) {
                                                     return (
@@ -6552,7 +6638,7 @@ export const CourseWizard: React.FC = () => {
 
                                                   return (
                                                     <div className="flex flex-col items-center">
-                                                      <div className={`inline-flex items-center rounded-lg p-0.5 border shadow-2xs transition-all ${
+                                                      <div className={`inline-flex items-center gap-1 rounded-lg p-0.5 border shadow-2xs transition-all ${
                                                         isMissing
                                                           ? 'border-rose-400 bg-rose-50/90 ring-2 ring-rose-200'
                                                           : 'border-slate-300 bg-slate-100'
@@ -6591,10 +6677,22 @@ export const CourseWizard: React.FC = () => {
                                                         >
                                                           2 hrs
                                                         </button>
+                                                        {isMech && (
+                                                          <CustomOverTwoPeriodInput
+                                                            value={item.periods}
+                                                            isInvalid={isMissing}
+                                                            onCommit={val => {
+                                                              const list = [...scheduleItems];
+                                                              list[idx] = { ...list[idx], periods: val };
+                                                              updateField('lectureScheduleItems', list);
+                                                              touchField(`lectureScheduleItems.${idx}.periods`);
+                                                            }}
+                                                          />
+                                                        )}
                                                       </div>
                                                       {isMissing && (
                                                         <span className="text-[10px] text-rose-600 font-bold block mt-1 whitespace-nowrap">
-                                                          Enter 1 or 2 hours
+                                                          {isMech ? 'Enter 1, 2, or >2 hrs' : 'Enter 1 or 2 hours'}
                                                         </span>
                                                       )}
                                                     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, isMechanicalCourse } from '@syllabusforge/shared';
 import { Download, FileText, Printer, Loader2, AlertCircle, Edit3 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -76,16 +76,21 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
   const handleDownload = async (format: 'docx' | 'pdf') => {
     try {
       const scheduleItems = course.lectureScheduleItems || [];
+      const allowOverTwoPeriods = isMechanicalCourse(course);
       const invalidRows = scheduleItems.filter((x) => {
         const isHeader = !x.moduleNo || !x.moduleNo.includes('.');
         const hasSubtopics = isHeader && scheduleItems.some(sub => sub.moduleNo.startsWith(`${x.moduleNo}.`));
         if (isHeader && hasSubtopics && (x.periods === '' || x.periods === undefined || x.periods === null)) {
           return false;
         }
+        const p = Number(x.periods);
+        if (allowOverTwoPeriods) {
+          return x.periods === '' || x.periods === undefined || x.periods === null || isNaN(p) || !Number.isInteger(p) || p < 1;
+        }
         return x.periods !== 1 && x.periods !== 2;
       });
       if (invalidRows.length > 0) {
-        setDownloadError(`Export blocked: Some topics need hours (1 or 2) - ${invalidRows.map(r => r.moduleNo ? `Topic ${r.moduleNo}` : 'Custom topic').join(', ')}.`);
+        setDownloadError(`Export blocked: Some topics need hours (${allowOverTwoPeriods ? '1, 2, or >2' : '1 or 2'}) - ${invalidRows.map(r => r.moduleNo ? `Topic ${r.moduleNo}` : 'Custom topic').join(', ')}.`);
         return;
       }
 

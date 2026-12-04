@@ -1038,5 +1038,48 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       }, [], cseCourse);
       expect(cseCodeValid.some(e => e.id === 'B2_CATEGORY_LETTER')).toBe(false);
     });
+
+    it('should allow +15% lecture hours (36-42 for 3 cr, 48-56 for 4 cr) and >2 period topics only for Mechanical Engineering', async () => {
+      const { getExpectedHoursCriteria } = await import('./validation.js');
+
+      // Non-mechanical thresholds stay strict for 3 and 4 credits
+      expect(getExpectedHoursCriteria(3, false)).toMatchObject({ minHours: 36, maxHours: 36 });
+      expect(getExpectedHoursCriteria(4, false)).toMatchObject({ minHours: 48, maxHours: 48 });
+
+      // Mechanical Engineering adds +15% ceiling rounded up (3 cr: 42, 4 cr: 56)
+      expect(getExpectedHoursCriteria(1, true)).toMatchObject({ minHours: 12, maxHours: 14 });
+      expect(getExpectedHoursCriteria(2, true)).toMatchObject({ minHours: 24, maxHours: 28 });
+      expect(getExpectedHoursCriteria(3, true)).toMatchObject({ minHours: 36, maxHours: 42 });
+      expect(getExpectedHoursCriteria(4, true)).toMatchObject({ minHours: 48, maxHours: 56 });
+
+      const mechModules3Cr: SyllabusModule[] = [
+        { moduleNo: 1, mainTopic: 'M1', subtopics: ['S1'], periods: 42 },
+      ];
+      const mechScheduleWithOverTwo = [
+        { moduleNo: '1', topic: 'M1', periods: '' as const, coMapping: 'CO1' },
+        { moduleNo: '1.1', topic: 'Topic A', periods: 4, coMapping: 'CO1' },
+        { moduleNo: '1.2', topic: 'Topic B', periods: 38, coMapping: 'CO1' },
+      ];
+
+      // Mechanical passes with 42 total hours and >2 periods per topic
+      expect(validateLectureSchedule('THEORY', mechModules3Cr, 3, 3, mechScheduleWithOverTwo, true)).toHaveLength(0);
+
+      // Exceeding 42 hrs for 3 cr fails even for Mechanical
+      const overMaxModules: SyllabusModule[] = [
+        { moduleNo: 1, mainTopic: 'M1', subtopics: ['S1'], periods: 43 },
+      ];
+      expect(validateLectureSchedule('THEORY', overMaxModules, 3, 3, undefined, true).some(e => e.id === 'B9_THEORY_PERIODS_MISMATCH')).toBe(true);
+
+      // 4 credits up to 56 hrs passes for Mechanical
+      const mechModules4Cr: SyllabusModule[] = [
+        { moduleNo: 1, mainTopic: 'M1', subtopics: ['S1'], periods: 56 },
+      ];
+      expect(validateLectureSchedule('THEORY', mechModules4Cr, 4, 4, undefined, true)).toHaveLength(0);
+
+      // Non-mechanical rejects >2 period rows and 42 total hours for 3 credits
+      const nonMechRes = validateLectureSchedule('THEORY', mechModules3Cr, 3, 3, mechScheduleWithOverTwo, false);
+      expect(nonMechRes.some(e => e.id === 'B9_THEORY_PERIODS_MISMATCH')).toBe(true);
+      expect(nonMechRes.some(e => e.id?.startsWith('B9_SCHEDULE_ROW_PERIODS_MAX_'))).toBe(true);
+    });
   });
 });
