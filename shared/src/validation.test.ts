@@ -1130,6 +1130,30 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       // Non-AMCS Practical course rejects P=6 (> 4)
       const nonAmcsRes = validateLtpCredits('PRACTICAL', 'PCC', 0, 0, 6, 3, false);
       expect(nonAmcsRes.some(r => r.id === 'B3_PRACTICAL_P_POSITIVE')).toBe(true);
+
+      // 3-credit Theory (3-0-0) and 3-credit TCP (2-0-2) also pass for AMCS
+      const amcsTheoryRes = validateLtpCredits('THEORY', 'PCC', 3, 0, 0, 3, true);
+      expect(amcsTheoryRes.filter(r => r.severity === 'error')).toHaveLength(0);
+
+      const amcsTcpRes = validateLtpCredits('TCP', 'PCC', 2, 0, 2, 3, true);
+      expect(amcsTcpRes.filter(r => r.severity === 'error')).toHaveLength(0);
+    });
+
+    it('should preserve hyphenated topic names like Z-Transforms only for AMCS courses', async () => {
+      const { splitSubtopics } = await import('./constants.js');
+
+      // AMCS preserves bare hyphens inside words ("Z-Transforms", "z-transforms")
+      expect(splitSubtopics('Z-Transforms, Inverse Z-Transforms', true)).toEqual([
+        'Z-Transforms',
+        'Inverse Z-Transforms',
+      ]);
+      expect(splitSubtopics('z-transforms - Properties', true)).toEqual([
+        'z-transforms',
+        'Properties',
+      ]);
+
+      // Non-AMCS keeps existing dash splitting behavior
+      expect(splitSubtopics('Z-Transforms', false)).toEqual(['Z', 'Transforms']);
     });
   });
 });

@@ -524,6 +524,29 @@ export function resolveCategoryAbbr(
   return currentAbbr || '';
 }
 
+/**
+ * Split subtopic strings by commas, semicolons, newlines, en/em dashes, bullets, or dashes.
+ * When preserveHyphenatedWords is true (AMCS department), bare hyphens inside words like
+ * "Z-Transforms" are preserved while space-separated dashes ("Topic A - Topic B") still split.
+ */
+export function splitSubtopics(raw: string | string[], preserveHyphenatedWords = false): string[] {
+  if (!raw) return [];
+  const parts = Array.isArray(raw) ? raw : [raw];
+  const delimiterPattern = preserveHyphenatedWords
+    ? /[,;\n\r–—]+|\s+-\s+|\s*•\s*/
+    : /[,;\n\r–—]+|\s*-\s*|\s*•\s*/;
+  const out: string[] = [];
+  for (const p of parts) {
+    if (typeof p !== 'string') continue;
+    const items = p
+      .split(delimiterPattern)
+      .map(s => s.trim().replace(/^[-–—•*]\s*/, '').trim())
+      .filter(Boolean);
+    out.push(...items);
+  }
+  return out;
+}
+
 export function isMechanicalCourse(course?: { department?: string; programmeCode?: string; courseCode?: string } | null): boolean {
   if (!course) return false;
   const dept = (course.department || '').trim().toLowerCase();

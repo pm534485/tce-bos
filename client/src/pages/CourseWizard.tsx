@@ -32,6 +32,7 @@ import {
   isMechanicalCourse,
   isAmcsCourse,
   formatAssessmentNoteText,
+  splitSubtopics,
   TPS_VERBS,
   LAB_OBJECTIVES,
   GENERAL_CO_POOL,
@@ -157,27 +158,12 @@ const CustomOverTwoPeriodInput: React.FC<{
   );
 };
 
-// Helper: split subtopic strings by commas, dashes/hyphens (-), en/em dashes (–, —), semicolons, or newlines
-export const splitSubtopics = (raw: string | string[]): string[] => {
-  if (!raw) return [];
-  const parts = Array.isArray(raw) ? raw : [raw];
-  const out: string[] = [];
-  for (const p of parts) {
-    if (typeof p !== 'string') continue;
-    const items = p
-      .split(/[,;\n\r–—]+|\s*-\s*|\s*•\s*/)
-      .map(s => s.trim().replace(/^[-–—•*]\s*/, '').trim())
-      .filter(Boolean);
-    out.push(...items);
-  }
-  return out;
-};
-
 // Helper: Synchronize syllabus modules to lectureScheduleItems preserving manual edits and manual rows
 export const syncModulesToSchedule = (
   modules: SyllabusModule[] = [],
   currentSchedule: LectureScheduleItem[] = [],
-  courseOutcomes: CourseOutcome[] = []
+  courseOutcomes: CourseOutcome[] = [],
+  preserveHyphenatedWords = false
 ): LectureScheduleItem[] => {
   if (!modules || modules.length === 0) {
     return (currentSchedule || []).filter(item => item.source === 'manual');
@@ -218,7 +204,7 @@ export const syncModulesToSchedule = (
 
     // 2. Subtopic Rows
     const rawSubtopics = mod.subtopics || [];
-    const subtopics = splitSubtopics(rawSubtopics);
+    const subtopics = splitSubtopics(rawSubtopics, preserveHyphenatedWords);
     subtopics.forEach((sub, sIdx) => {
       const subNo = `${modNo}.${sIdx + 1}`;
       const existingSub = currentSchedule.find(x => x.moduleNo === subNo);
@@ -1870,7 +1856,8 @@ export const CourseWizard: React.FC = () => {
             fetched.lectureScheduleItems = syncModulesToSchedule(
               fetched.modules,
               [],
-              fetched.courseOutcomes || []
+              fetched.courseOutcomes || [],
+              isAmcsCourse(fetched)
             );
           }
           if (fetched.lectureScheduleItems && fetched.lectureScheduleItems.length > 0) {
@@ -2739,7 +2726,8 @@ export const CourseWizard: React.FC = () => {
           updated.lectureScheduleItems = syncModulesToSchedule(
             value,
             updated.lectureScheduleItems || [],
-            updated.courseOutcomes || []
+            updated.courseOutcomes || [],
+            isAmcsCourse(updated)
           );
         }
       }
@@ -3062,7 +3050,7 @@ export const CourseWizard: React.FC = () => {
   useEffect(() => {
     if (activeStepId === 'syllabus' && (course.courseType === 'THEORY' || course.courseType === 'TCP' || course.courseType === 'BAJAJ')) {
       if (course.modules && course.modules.length > 0 && (!course.lectureScheduleItems || course.lectureScheduleItems.length === 0)) {
-        const synced = syncModulesToSchedule(course.modules, [], course.courseOutcomes || []);
+        const synced = syncModulesToSchedule(course.modules, [], course.courseOutcomes || [], isAmcsCourse(course));
         if (synced.length > 0) {
           updateField('lectureScheduleItems', synced);
         }
@@ -6034,7 +6022,7 @@ export const CourseWizard: React.FC = () => {
                                   setCourse(prev => ({
                                     ...prev,
                                     modules: renumbered,
-                                    lectureScheduleItems: syncModulesToSchedule(renumbered, renumberedSchedule, prev.courseOutcomes || [])
+                                    lectureScheduleItems: syncModulesToSchedule(renumbered, renumberedSchedule, prev.courseOutcomes || [], isAmcsCourse(prev))
                                   }));
                                 }}
                                 className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors"
@@ -6075,7 +6063,7 @@ export const CourseWizard: React.FC = () => {
                                 onChange={e => {
                                   const raw = e.target.value;
                                   setSubtopicsDraft(prev => ({ ...prev, [idx]: raw }));
-                                  const list = splitSubtopics(raw);
+                                  const list = splitSubtopics(raw, isAmcsCourse(course));
                                   const updated = [...(course.modules || [])];
                                   updated[idx] = { ...updated[idx], subtopics: list };
                                   updateField('modules', updated);
@@ -6140,7 +6128,7 @@ export const CourseWizard: React.FC = () => {
                                 });
 
                                 const rawSubtopics = subtopicsDraft[mIdx] !== undefined ? subtopicsDraft[mIdx] : (mod.subtopics || []);
-                                const parsedSubtopics = splitSubtopics(rawSubtopics);
+                                const parsedSubtopics = splitSubtopics(rawSubtopics, isAmcsCourse(course));
 
                                 if (JSON.stringify(parsedSubtopics) !== JSON.stringify(mod.subtopics)) {
                                   updatedModules[mIdx] = { ...updatedModules[mIdx], subtopics: parsedSubtopics };

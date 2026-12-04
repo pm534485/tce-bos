@@ -88,6 +88,12 @@ export declare function resolveCategoryAbbr(categoryLetter?: string, currentAbbr
     programmeCode?: string;
     courseCode?: string;
 } | null): string;
+/**
+ * Split subtopic strings by commas, semicolons, newlines, en/em dashes, bullets, or dashes.
+ * When preserveHyphenatedWords is true (AMCS department), bare hyphens inside words like
+ * "Z-Transforms" are preserved while space-separated dashes ("Topic A - Topic B") still split.
+ */
+export declare function splitSubtopics(raw: string | string[], preserveHyphenatedWords?: boolean): string[];
 export declare function isMechanicalCourse(course?: {
     department?: string;
     programmeCode?: string;
