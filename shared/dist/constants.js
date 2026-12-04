@@ -385,6 +385,7 @@ export const AMCS_CATEGORY_CODES = [
     { code: 'R', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
     { code: 'V', name: 'Value-Added Course', defaultAbbr: 'AC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
     { code: 'N', name: 'NPTEL Courses', defaultAbbr: 'OEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'M', name: 'TCE MOOCS Courses', defaultAbbr: 'OEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
     { code: 'A', name: 'Audit Courses', defaultAbbr: 'AC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
 ];
 export const AMCS_CATEGORIES_TABLE_3 = [
@@ -395,6 +396,7 @@ export const AMCS_CATEGORIES_TABLE_3 = [
     { name: 'Programme Elective Courses', codes: ['P', 'Q', 'R'], defaultAbbr: 'PEC' },
     { name: 'Value-Added Course', codes: ['V'], defaultAbbr: 'AC' },
     { name: 'NPTEL Courses', codes: ['N'], defaultAbbr: 'OEC' },
+    { name: 'TCE MOOCS Courses', codes: ['M'], defaultAbbr: 'OEC' },
     { name: 'Audit Courses', codes: ['A'], defaultAbbr: 'AC' },
 ];
 export function isAmcsCourse(course) {

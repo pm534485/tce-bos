@@ -981,7 +981,7 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
 
       const amcsTable = getCategoriesTableForCourse(amcsCourse);
       expect(amcsTable).toEqual(AMCS_CATEGORIES_TABLE_3);
-      expect(amcsTable).toHaveLength(8);
+      expect(amcsTable).toHaveLength(9);
       expect(amcsTable.map(c => c.name)).toEqual([
         'Professional Core Courses (Theory)',
         'Professional Core Courses (Lab)',
@@ -990,11 +990,12 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
         'Programme Elective Courses',
         'Value-Added Course',
         'NPTEL Courses',
+        'TCE MOOCS Courses',
         'Audit Courses',
       ]);
 
       const amcsLetters = getCategoryCodesForCourse(amcsCourse).map(c => c.code);
-      expect(amcsLetters).toEqual(['C', 'D', 'E', 'K', 'L', 'P', 'Q', 'R', 'V', 'N', 'A']);
+      expect(amcsLetters).toEqual(['C', 'D', 'E', 'K', 'L', 'P', 'Q', 'R', 'V', 'N', 'M', 'A']);
       expect(amcsLetters).not.toContain('S');
       expect(amcsLetters).not.toContain('G');
       expect(amcsLetters).not.toContain('F');
