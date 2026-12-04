@@ -35,15 +35,25 @@ function getIstDateAndTimeStrings(now = new Date()) {
     return { dateFolder, timeFolder, isoIst };
 }
 async function runDriveBackup() {
-    const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI;
-    const webhookUrl = process.env.GDRIVE_WEBHOOK_URL;
-    const webhookSecret = process.env.GDRIVE_WEBHOOK_SECRET;
+    const mongoUri = (process.env.MONGO_URI || process.env.MONGODB_URI || '').trim();
+    const webhookUrl = (process.env.GDRIVE_WEBHOOK_URL || '').trim();
+    const webhookSecret = (process.env.GDRIVE_WEBHOOK_SECRET || '').trim();
     if (!mongoUri) {
         console.error('[ERROR] Missing MONGO_URI (or MONGODB_URI) environment variable.');
         process.exit(1);
     }
     if (!webhookUrl) {
         console.error('[ERROR] Missing GDRIVE_WEBHOOK_URL environment variable.');
+        process.exit(1);
+    }
+    if (!webhookUrl.startsWith('https://script.google.com/macros/s/') || !webhookUrl.endsWith('/exec')) {
+        let urlInfo = 'invalid URL';
+        try {
+            const u = new URL(webhookUrl);
+            urlInfo = `host=${u.hostname}, pathEndsWith=${u.pathname.slice(-12)}`;
+        }
+        catch { }
+        console.error(`[ERROR] GDRIVE_WEBHOOK_URL must be a deployed Web App URL ending in /exec (${urlInfo}).`);
         process.exit(1);
     }
     if (!webhookSecret) {
@@ -105,12 +115,12 @@ async function runDriveBackup() {
             { name: 'metadata.json', content: JSON.stringify({ ...metadata, backupTimeIst: isoIst }, null, 2) },
         ];
         console.log(`[4/4] Uploading ${filesToUpload.length} files to Google Drive (${dateFolder}/${timeFolder})...`);
-        const response = await fetch(webhookUrl, {
+        let response = await fetch(webhookUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'text/plain;charset=utf-8',
             },
-            redirect: 'follow',
+            redirect: 'manual',
             body: JSON.stringify({
                 secret: webhookSecret,
                 dateFolder,
@@ -118,6 +128,17 @@ async function runDriveBackup() {
                 files: filesToUpload,
             }),
         });
+        if (response.status >= 300 && response.status < 400) {
+            const location = response.headers.get('location') || '';
+            if (!location) {
+                throw new Error(`Google Drive webhook returned HTTP ${response.status} without a Location header.`);
+            }
+            const locHost = new URL(location).hostname;
+            if (locHost.includes('accounts.google.com')) {
+                throw new Error('Google Apps Script redirected to Google Sign-In. In Deploy -> Manage deployments, set "Who has access" to "Anyone" and click Deploy.');
+            }
+            response = await fetch(location, { method: 'GET', redirect: 'follow' });
+        }
         const rawText = await response.text();
         let result;
         try {
