@@ -194,6 +194,7 @@ export const api = {
       includeApprovalFooter?: boolean;
       bosMeetingText?: string;
       academicCouncilText?: string;
+      department?: string;
     }
   ): Promise<{ blob?: Blob; html?: string; isHtml: boolean }> => {
     const headers = {
@@ -210,6 +211,7 @@ export const api = {
         includeApprovalFooter: footerOptions?.includeApprovalFooter ?? true,
         bosMeetingText: footerOptions?.bosMeetingText,
         academicCouncilText: footerOptions?.academicCouncilText,
+        department: footerOptions?.department,
       }),
     });
     if (!res.ok) {
@@ -232,6 +234,29 @@ export const api = {
     const blob = await res.blob();
     return { blob, isHtml: false };
   },
+  getLastMergedBundle: (department?: string) =>
+    request<{
+      department: string;
+      regulationYear: number;
+      format: 'docx' | 'pdf';
+      fileName: string;
+      mergedAt: string;
+      mergedBy: string;
+      mergedByEmail?: string;
+      includeApprovalFooter: boolean;
+      bosMeetingText?: string;
+      academicCouncilText?: string;
+      courseIds: string[];
+      courses: Array<{
+        _id: string;
+        courseCode: string;
+        courseName: string;
+        courseType: string;
+        semester: number;
+        credits: number;
+        status: string;
+      }>;
+    } | null>(`/courses/last-merged?department=${encodeURIComponent(department || 'Curriculum')}`),
 
   getCoordinators: () => request<Array<{ department: string; email: string; name: string; programmeAccess: string[] }>>('/auth/coordinators'),
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { Course } from '../models/Course.js';
+import { ConfigSettingsModel } from '../models/MasterData.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { validateCourse, computeCredits, computeCourseCode, getDepartmentForProgramme, getProgrammesForDepartment, resolveCategoryAbbr } from '@syllabusforge/shared';
 import { generateDocxDocument, generateMergedCoursesDocx } from '../services/docxGenerator.js';
@@ -178,6 +179,18 @@ router.get('/existing-codes', authenticate, async (req, res) => {
             createdBy: 1,
         }).lean();
         res.json(list);
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/courses/last-merged - Get last saved merged document record for department
+router.get('/last-merged', authenticate, requireRole(['HOD', 'ADMIN', 'BOS_COORDINATOR']), async (req, res) => {
+    try {
+        const department = String(req.query.department || req.user?.department || 'Curriculum').trim();
+        const deptSlug = department.replace(/[^a-zA-Z0-9]/g, '_');
+        const doc = await ConfigSettingsModel.findOne({ key: `last_merged_${deptSlug}` });
+        res.json(doc?.value || null);
     }
     catch (err) {
         res.status(500).json({ error: err.message });
@@ -590,6 +603,14 @@ router.post('/:id/review', authenticate, requireRole(['HOD', 'ADMIN', 'BOS_COORD
             });
         }
         if (action === 'APPROVE') {
+            // BoS coordinators (and HoDs) can ONLY approve courses that have been submitted (never DRAFT or RETURNED)
+            const isAdminFinalizingApproved = req.user?.role === 'ADMIN' && course.status === 'APPROVED';
+            if (course.status !== 'SUBMITTED' && !isAdminFinalizingApproved) {
+                res.status(400).json({
+                    error: `Only submitted courses can be approved. This course is currently in ${course.status} status.`,
+                });
+                return;
+            }
             course.status = req.user?.role === 'ADMIN' ? 'FINALIZED' : 'APPROVED';
         }
         else if (action === 'RETURN') {
@@ -685,7 +706,7 @@ router.get('/:id/export', async (req, res) => {
 // POST /api/courses/merge - Merge selected courses in explicit order into one DOCX or PDF bundle (or HTML bundle for browser printing)
 router.post('/merge', authenticate, async (req, res) => {
     try {
-        const { courseIds, format = 'docx', regulationYear = 2026, annexureNo = '01', includeApprovalFooter = true, bosMeetingText, academicCouncilText, } = req.body;
+        const { courseIds, format = 'docx', regulationYear = 2026, annexureNo = '01', includeApprovalFooter = true, bosMeetingText, academicCouncilText, department: requestedDepartment, } = req.body;
         if (!Array.isArray(courseIds) || courseIds.length === 0) {
             res.status(400).json({ error: 'Please select at least one course to merge.' });
             return;
@@ -710,7 +731,17 @@ router.post('/merge', authenticate, async (req, res) => {
             res.status(404).json({ error: 'Selected courses could not be compiled.' });
             return;
         }
-        const deptName = orderedCourses[0]?.department || req.user?.department || 'Curriculum';
+        // BoS coordinators can ONLY merge approved syllabi
+        if (req.user?.role === 'BOS_COORDINATOR') {
+            const nonApproved = orderedCourses.filter(c => c.status !== 'APPROVED' && c.status !== 'FINALIZED');
+            if (nonApproved.length > 0) {
+                res.status(400).json({
+                    error: `Only approved syllabi can be merged. Non-approved course(s): ${nonApproved.map(c => `${c.courseCode || c.courseName} (${c.status})`).join(', ')}.`,
+                });
+                return;
+            }
+        }
+        const deptName = (requestedDepartment ? String(requestedDepartment).trim() : '') || orderedCourses[0]?.department || req.user?.department || 'Curriculum';
         const deptSlug = deptName.replace(/[^a-zA-Z0-9]/g, '_');
         const mergeMetadata = {
             department: deptName,
@@ -719,15 +750,51 @@ router.post('/merge', authenticate, async (req, res) => {
             bosMeetingText: bosMeetingText ? String(bosMeetingText) : undefined,
             academicCouncilText: academicCouncilText ? String(academicCouncilText) : undefined,
         };
+        const saveLastMergedRecord = async (actualFormat) => {
+            try {
+                const record = {
+                    department: deptName,
+                    regulationYear: Number(regulationYear),
+                    format: actualFormat,
+                    fileName: `Curriculum_Bundle_${deptSlug}_${regulationYear}.${actualFormat}`,
+                    mergedAt: new Date().toISOString(),
+                    mergedBy: req.user?.name || req.user?.email || 'BoS Coordinator',
+                    mergedByEmail: req.user?.email || '',
+                    includeApprovalFooter: Boolean(includeApprovalFooter),
+                    bosMeetingText: bosMeetingText ? String(bosMeetingText) : undefined,
+                    academicCouncilText: academicCouncilText ? String(academicCouncilText) : undefined,
+                    courseIds: orderedCourses.map(c => c._id.toString()),
+                    courses: orderedCourses.map(c => ({
+                        _id: c._id.toString(),
+                        courseCode: c.courseCode || '',
+                        courseName: c.courseName || 'Untitled Course',
+                        courseType: c.courseType || '',
+                        semester: c.semester || 0,
+                        credits: c.credits || 0,
+                        status: c.status || '',
+                    })),
+                };
+                await ConfigSettingsModel.findOneAndUpdate({ key: `last_merged_${deptSlug}` }, {
+                    key: `last_merged_${deptSlug}`,
+                    value: record,
+                    description: `Last merged syllabus bundle for ${deptName}`,
+                }, { upsert: true, new: true });
+            }
+            catch (saveErr) {
+                console.warn('Could not save last merged record:', saveErr);
+            }
+        };
         if (format === 'html') {
             const { generateMergedCoursesHtml } = await import('../services/pdfGenerator.js');
             const html = generateMergedCoursesHtml(orderedCourses, mergeMetadata);
+            await saveLastMergedRecord('pdf');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.send(html);
         }
         else if (format === 'pdf') {
             try {
                 const pdfBuffer = await generateMergedCoursesPdf(orderedCourses, mergeMetadata);
+                await saveLastMergedRecord('pdf');
                 res.setHeader('Content-Type', 'application/pdf');
                 res.setHeader('Content-Disposition', `attachment; filename="Curriculum_Bundle_${deptSlug}_${regulationYear}.pdf"`);
                 res.send(pdfBuffer);
@@ -738,6 +805,7 @@ router.post('/merge', authenticate, async (req, res) => {
                 console.warn('Server Puppeteer unavailable, falling back to printable HTML bundle:', pdfErr.message);
                 const { generateMergedCoursesHtml } = await import('../services/pdfGenerator.js');
                 const html = generateMergedCoursesHtml(orderedCourses, mergeMetadata);
+                await saveLastMergedRecord('pdf');
                 res.setHeader('Content-Type', 'text/html; charset=utf-8');
                 res.setHeader('X-Fallback-Print', 'true');
                 res.send(html);
@@ -745,6 +813,7 @@ router.post('/merge', authenticate, async (req, res) => {
         }
         else {
             const docxBuffer = await generateMergedCoursesDocx(orderedCourses, mergeMetadata);
+            await saveLastMergedRecord('docx');
             res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
             res.setHeader('Content-Disposition', `attachment; filename="Curriculum_Bundle_${deptSlug}_${regulationYear}.docx"`);
             res.send(docxBuffer);

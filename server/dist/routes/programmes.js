@@ -40,6 +40,7 @@ router.get('/:code/readiness', authenticate, async (req, res) => {
                 warningCount: report.warnings.length,
                 errors: report.errors,
                 warnings: report.warnings,
+                updatedAt: course.updatedAt,
             };
         });
         const isProgrammeReady = auditResults.every(r => r.isValid && (r.status === 'APPROVED' || r.status === 'FINALIZED'));

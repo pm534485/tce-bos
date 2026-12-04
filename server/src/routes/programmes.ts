@@ -44,6 +44,7 @@ router.get('/:code/readiness', authenticate, async (req: AuthRequest, res: Respo
         warningCount: report.warnings.length,
         errors: report.errors,
         warnings: report.warnings,
+        updatedAt: (course as any).updatedAt,
       };
     });
 

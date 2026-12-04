@@ -392,6 +392,7 @@ export const AdminDashboard: React.FC = () => {
                       <th className="p-3 border-b text-center">Sem</th>
                       <th className="p-3 border-b text-center">Type</th>
                       <th className="p-3 border-b text-center">Status</th>
+                      <th className="p-3 border-b text-center">Last Edited</th>
                       <th className="p-3 border-b text-center">Errors</th>
                       <th className="p-3 border-b text-center">Warnings</th>
                       <th className="p-3 border-b text-center">Compliance</th>
@@ -418,6 +419,11 @@ export const AdminDashboard: React.FC = () => {
                           >
                             {ca.status}
                           </span>
+                        </td>
+                        <td className="p-3 text-center text-[11px] text-slate-500 whitespace-nowrap">
+                          {ca.updatedAt
+                            ? new Date(ca.updatedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+                            : '—'}
                         </td>
                         <td className="p-3 text-center">
                           <span

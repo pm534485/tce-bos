@@ -422,6 +422,21 @@ export const Dashboard: React.FC = () => {
                     {c.preamble || 'No preamble defined yet.'}
                   </p>
 
+                  {(c.updatedAt || c.createdAt) && (
+                    <div className="mt-2.5 flex items-center space-x-1.5 text-[11px] text-slate-500">
+                      <Clock className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                      <span>
+                        Last edited:{' '}
+                        <strong className="font-semibold text-slate-700">
+                          {new Date(c.updatedAt || c.createdAt!).toLocaleString([], {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          })}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
+
                   {/* Review Comments Preview (shown on RETURNED / reviewed courses for faculty) */}
                   {Array.isArray(c.comments) && c.comments.length > 0 && (() => {
                     const latestComment = c.comments[c.comments.length - 1];
