@@ -1319,8 +1319,33 @@ export function validateLectureSchedule(courseType, modules, credits, L = 0, lec
     }
     return results;
 }
+// Courses exempted from the 5-year textbook recency requirement (book count & field rules still apply)
+const TEXTBOOK_RECENCY_EXEMPT_CODES = new Set(['26MAFA0']);
+function isTextbookRecencyExempt(course) {
+    if (!course)
+        return false;
+    const directCode = (course.courseCode || '').trim().toUpperCase();
+    if (TEXTBOOK_RECENCY_EXEMPT_CODES.has(directCode))
+        return true;
+    if (course.regulationCode &&
+        course.programmeCode &&
+        course.categoryLetter &&
+        course.uniqueLetter &&
+        course.version !== undefined &&
+        course.version !== null) {
+        const computed = computeCourseCode({
+            regulationCode: course.regulationCode,
+            programmeCode: course.programmeCode,
+            categoryLetter: course.categoryLetter,
+            uniqueLetter: course.uniqueLetter,
+            version: course.version,
+        }).trim().toUpperCase();
+        return TEXTBOOK_RECENCY_EXEMPT_CODES.has(computed);
+    }
+    return false;
+}
 // B10: Learning Resources Validation
-export function validateLearningResources(textBooks, referenceBooks, regulationYear = 2026, _isAdvanced = false, courseType, _categoryAbbr) {
+export function validateLearningResources(textBooks, referenceBooks, regulationYear = 2026, _isAdvanced = false, courseType, _categoryAbbr, skipTextbookRecency = false) {
     // Pure Practical (Laboratory) courses do not have a Learning Resources section
     if (courseType === 'PRACTICAL') {
         return [];
@@ -1418,7 +1443,7 @@ export function validateLearningResources(textBooks, referenceBooks, regulationY
             }
         }
     });
-    if (textList.length > 0 && !hasRecentTextBook) {
+    if (textList.length > 0 && !skipTextbookRecency && !hasRecentTextBook) {
         results.push({
             id: 'B10_NO_RECENT_TEXTBOOK',
             field: 'textBooks',
@@ -1731,7 +1756,7 @@ export function evaluateTheoryChecklist(course) {
         {
             id: 15,
             title: 'At least one Text Book is published within the last 5 years of syllabus year (other books can be older).',
-            passed: course.courseType === 'PRACTICAL' ? true : (() => {
+            passed: (course.courseType === 'PRACTICAL' || isTextbookRecencyExempt(course)) ? true : (() => {
                 const year = course.regulationYear || 2026;
                 const tbs = course.textBooks || [];
                 if (tbs.length === 0)
@@ -1743,7 +1768,9 @@ export function evaluateTheoryChecklist(course) {
             })(),
             reason: course.courseType === 'PRACTICAL'
                 ? 'Not applicable for Laboratory courses.'
-                : 'At least one Text Book within the last 5 years is required (other text books and reference books have no recency restriction).',
+                : isTextbookRecencyExempt(course)
+                    ? 'Textbook recency requirement exempted for this course.'
+                    : 'At least one Text Book within the last 5 years is required (other text books and reference books have no recency restriction).',
         },
         {
             id: 16,
@@ -1825,7 +1852,7 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
         allResults.push(...validateLectureSchedule(course.courseType, course.modules || [], course.credits, course.L, course.lectureScheduleItems, isMechanicalCourse(course)));
     }
     // B10: Learning Resources
-    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || effectiveCategoryAbbr === 'PEC' || effectiveCategoryAbbr === 'OEC', course.courseType, effectiveCategoryAbbr));
+    allResults.push(...validateLearningResources(course.textBooks, course.referenceBooks, course.regulationYear, course.isAdvanced || effectiveCategoryAbbr === 'PEC' || effectiveCategoryAbbr === 'OEC', course.courseType, effectiveCategoryAbbr, isTextbookRecencyExempt(course)));
     // B11: SDG Alignment (Theory and TCP only)
     if (course.courseType === 'THEORY' || course.courseType === 'TCP') {
         allResults.push(...validateSdgAlignment(course.courseOutcomes || [], course.sdgActivities || [], course.modules || []));

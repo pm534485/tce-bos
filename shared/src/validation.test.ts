@@ -679,6 +679,36 @@ describe('B10: Learning Resources Validation', () => {
     expect(validateLearningResources(mixedBooks, oldRefs, 2026, false, 'BAJAJ', 'PCC').filter(r => r.severity === 'error')).toHaveLength(0);
   });
 
+  it('should exempt 26MAFA0 from textbook recency while still enforcing textbook count', () => {
+    const oldBooks: LearningResource[] = [
+      { type: 'TEXT', authors: 'West D.B.', title: 'Introduction to Graph Theory', edition: '2nd', publisher: 'Prentice Hall', year: 2001 },
+    ];
+    const validRefs: LearningResource[] = [
+      { type: 'REFERENCE', authors: 'Ref 1', title: 'Ref Title 1', edition: '1st', publisher: 'Press 1', year: 2005 },
+      { type: 'REFERENCE', authors: 'Ref 2', title: 'Ref Title 2', edition: '1st', publisher: 'Press 2', year: 2010 },
+      { type: 'REFERENCE', authors: 'Ref 3', title: 'Ref Title 3', edition: '1st', publisher: 'Press 3', year: 2015 },
+    ];
+
+    const exemptReport = validateCourse({
+      courseCode: '26MAFA0',
+      courseType: 'THEORY',
+      regulationYear: 2026,
+      textBooks: oldBooks,
+      referenceBooks: validRefs,
+    });
+    expect(exemptReport.errors.some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(false);
+    expect(exemptReport.checklist.find(item => item.id === 15)?.passed).toBe(true);
+
+    const exemptMissingBookReport = validateCourse({
+      courseCode: '26MAFA0',
+      courseType: 'THEORY',
+      regulationYear: 2026,
+      textBooks: [],
+      referenceBooks: validRefs,
+    });
+    expect(exemptMissingBookReport.errors.some(e => e.id === 'B10_TEXTBOOK_COUNT')).toBe(true);
+  });
+
   it('should resolve category F and G to OEC even if legacy categoryAbbr was saved as BSC', async () => {
     const { resolveCategoryAbbr } = await import('./constants.js');
     expect(resolveCategoryAbbr('F', 'BSC')).toBe('OEC');

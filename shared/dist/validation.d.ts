@@ -34,7 +34,7 @@ export interface CourseHoursCriteria {
 }
 export declare function getExpectedHoursCriteria(credits: number, isMechanical?: boolean): CourseHoursCriteria;
 export declare function validateLectureSchedule(courseType: CourseType, modules: SyllabusModule[], credits: number, L?: number, lectureScheduleItems?: LectureScheduleItem[], isMechanical?: boolean): ValidationRuleResult[];
-export declare function validateLearningResources(textBooks: LearningResource[], referenceBooks: LearningResource[], regulationYear?: number, _isAdvanced?: boolean, courseType?: CourseType, _categoryAbbr?: string): ValidationRuleResult[];
+export declare function validateLearningResources(textBooks: LearningResource[], referenceBooks: LearningResource[], regulationYear?: number, _isAdvanced?: boolean, courseType?: CourseType, _categoryAbbr?: string, skipTextbookRecency?: boolean): ValidationRuleResult[];
 export declare function validateSdgAlignment(cos: CourseOutcome[], sdgActivities: SdgActivity[], modules: SyllabusModule[]): ValidationRuleResult[];
 export declare function validatePrerequisitesAndDesigners(prerequisites: any, designers: CourseDesigner[]): ValidationRuleResult[];
 export declare function evaluateTheoryChecklist(course: Course): Array<{
