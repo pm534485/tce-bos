@@ -30,6 +30,7 @@ import {
   getCategoryCodesForCourse,
   resolveCategoryAbbr,
   isMechanicalCourse,
+  isAmcsCourse,
   formatAssessmentNoteText,
   TPS_VERBS,
   LAB_OBJECTIVES,
@@ -1338,8 +1339,9 @@ const ObjectiveMappingPopup: React.FC<ObjectiveMappingPopupProps> = ({
 interface CoDomainPickerProps {
   courseOutcomes: CourseOutcome[];
   onAdd: (co: CourseOutcome) => void;
+  isAmcs?: boolean;
 }
-const CoDomainPicker: React.FC<CoDomainPickerProps> = ({ courseOutcomes, onAdd }) => {
+const CoDomainPicker: React.FC<CoDomainPickerProps> = ({ courseOutcomes, onAdd, isAmcs = false }) => {
   const [openDomain, setOpenDomain] = useState<'Cognitive' | 'Affective' | 'Psychomotor' | null>(null);
 
   const cogPool = GENERAL_CO_POOL.filter(g => g.domain === 'Cognitive');
@@ -1489,7 +1491,7 @@ const CoDomainPicker: React.FC<CoDomainPickerProps> = ({ courseOutcomes, onAdd }
             >
               {domain}
               {count > 0 && <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${isOpen ? 'bg-white/30' : col.badge}`}>{count}</span>}
-              <span className="text-[10px] text-white/80 font-medium">(min 2)</span>
+              {!isAmcs && <span className="text-[10px] text-white/80 font-medium">(min 2)</span>}
               <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </button>
           );
@@ -1515,10 +1517,10 @@ const CoDomainPicker: React.FC<CoDomainPickerProps> = ({ courseOutcomes, onAdd }
                 <div className="space-y-1 pr-4">
                   <h3 className={`font-bold text-sm tracking-wide ${col.modalHeaderTitle}`}>{tableTitle[openDomain]}</h3>
                   <p className={`text-xs ${col.modalHeaderSubtitle} opacity-95 leading-relaxed`}>
-                    {domainGuidance[openDomain]}
+                    {isAmcs ? 'Optional general CO templates (no Cognitive / Affective / Psychomotor domain constraint applies to AMCS).' : domainGuidance[openDomain]}
                   </p>
                   <p className={`text-[11px] font-semibold text-white/90`}>
-                    Currently selected: {currentDomainCount} (minimum 2 required)
+                    Currently selected: {currentDomainCount}{isAmcs ? '' : ' (minimum 2 required)'}
                   </p>
                 </div>
                 <button
@@ -3941,42 +3943,47 @@ export const CourseWizard: React.FC = () => {
                           </div>
 
                           {/* Practical (P) - Emerald Theme */}
-                          <div className="flex flex-col items-center">
-                            <label className="block text-[10px] font-bold text-emerald-800 uppercase tracking-wide mb-1 text-center">
-                              P
-                            </label>
-                            <input
-                              type="number"
-                              min={course.courseType === 'PRACTICAL' ? 2 : 0}
-                              max={course.courseType === 'PRACTICAL' ? 4 : 10}
-                              value={course.courseType === 'THEORY' ? 0 : (course.P === ('' as any) ? '' : (course.P ?? ''))}
-                              disabled={course.courseType === 'THEORY'}
-                              onChange={e => {
-                                if (e.target.value === '') {
-                                  updateField('P', '' as any);
-                                  return;
-                                }
-                                const raw = parseInt(e.target.value, 10);
-                                if (isNaN(raw)) return;
-                                if (course.courseType === 'PRACTICAL') {
-                                  const clamped = Math.min(4, Math.max(2, raw));
-                                  updateField('P', clamped);
-                                } else {
-                                  updateField('P', Math.min(10, Math.max(0, raw)));
-                                }
-                              }}
-                              onBlur={() => touchField('P')}
-                              placeholder={course.courseType === 'PRACTICAL' ? '2–4' : '0'}
-                              className="w-13 h-[42px] px-1 border-2 border-emerald-300 bg-emerald-50/70 hover:border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 rounded-xl text-sm text-center font-black text-emerald-950 disabled:bg-slate-100 disabled:border-slate-300 disabled:text-slate-400 disabled:cursor-not-allowed shadow-2xs transition-all"
-                              title={
-                                course.courseType === 'THEORY'
-                                  ? 'Practical is disabled for theory courses'
-                                  : course.courseType === 'PRACTICAL'
-                                  ? 'Practical contact hours must be 2, 3, or 4'
-                                  : 'Practical contact hours (P)'
-                              }
-                            />
-                          </div>
+                          {(() => {
+                            const maxPracticalP = isAmcsCourse(course) ? 6 : 4;
+                            return (
+                              <div className="flex flex-col items-center">
+                                <label className="block text-[10px] font-bold text-emerald-800 uppercase tracking-wide mb-1 text-center">
+                                  P
+                                </label>
+                                <input
+                                  type="number"
+                                  min={course.courseType === 'PRACTICAL' ? 2 : 0}
+                                  max={course.courseType === 'PRACTICAL' ? maxPracticalP : 10}
+                                  value={course.courseType === 'THEORY' ? 0 : (course.P === ('' as any) ? '' : (course.P ?? ''))}
+                                  disabled={course.courseType === 'THEORY'}
+                                  onChange={e => {
+                                    if (e.target.value === '') {
+                                      updateField('P', '' as any);
+                                      return;
+                                    }
+                                    const raw = parseInt(e.target.value, 10);
+                                    if (isNaN(raw)) return;
+                                    if (course.courseType === 'PRACTICAL') {
+                                      const clamped = Math.min(maxPracticalP, Math.max(2, raw));
+                                      updateField('P', clamped);
+                                    } else {
+                                      updateField('P', Math.min(10, Math.max(0, raw)));
+                                    }
+                                  }}
+                                  onBlur={() => touchField('P')}
+                                  placeholder={course.courseType === 'PRACTICAL' ? (isAmcsCourse(course) ? '2–6' : '2–4') : '0'}
+                                  className="w-13 h-[42px] px-1 border-2 border-emerald-300 bg-emerald-50/70 hover:border-emerald-500 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200 rounded-xl text-sm text-center font-black text-emerald-950 disabled:bg-slate-100 disabled:border-slate-300 disabled:text-slate-400 disabled:cursor-not-allowed shadow-2xs transition-all"
+                                  title={
+                                    course.courseType === 'THEORY'
+                                      ? 'Practical is disabled for theory courses'
+                                      : course.courseType === 'PRACTICAL'
+                                      ? (isAmcsCourse(course) ? 'Practical contact hours must be between 2 and 6 (up to 3 credits for AMCS)' : 'Practical contact hours must be 2, 3, or 4')
+                                      : 'Practical contact hours (P)'
+                                  }
+                                />
+                              </div>
+                            );
+                          })()}
 
                           {/* Credits Box - Golden / Amber Institutional Highlight */}
                           <div className="flex flex-col items-center">
@@ -4305,6 +4312,7 @@ export const CourseWizard: React.FC = () => {
                       <CoDomainPicker
                         courseOutcomes={course.courseOutcomes || []}
                         onAdd={(newCo) => updateField('courseOutcomes', [...(course.courseOutcomes || []), newCo])}
+                        isAmcs={isAmcsCourse(course)}
                       />
                     )}
 
@@ -5465,6 +5473,14 @@ export const CourseWizard: React.FC = () => {
                                   return (
                                     <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
                                       <strong>Mechanical Engineering Assessment Rule:</strong> Only each column total must add up to <strong>100%</strong>. You can freely distribute CO marks across columns or leave individual CO cells blank.
+                                    </div>
+                                  );
+                                }
+
+                                if (isAmcsCourse(course)) {
+                                  return (
+                                    <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
+                                      <strong>AMCS Assessment Rule:</strong> Each column total must add up to <strong>100%</strong>. Cognitive, Affective, and Psychomotor domain weightage constraints do not apply to AMCS courses.
                                     </div>
                                   );
                                 }

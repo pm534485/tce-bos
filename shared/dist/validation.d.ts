@@ -15,7 +15,7 @@ export declare function validateCourseCode(parts: CourseCodeParts, existingProgr
     courseCode?: string;
 }): ValidationRuleResult[];
 export declare function computeCredits(L: number, T: number, P: number, courseType?: CourseType): number;
-export declare function validateLtpCredits(courseType: CourseType, categoryAbbr: string, L: number, T: number, P: number, credits: number): ValidationRuleResult[];
+export declare function validateLtpCredits(courseType: CourseType, categoryAbbr: string, L: number, T: number, P: number, credits: number, isAmcs?: boolean): ValidationRuleResult[];
 export declare function validatePreamble(preamble: string, coStatements?: string[]): ValidationRuleResult[];
 export declare function validateCourseOutcomes(cos: CourseOutcome[], courseType: CourseType, allowTps1?: boolean, credits?: number | string, department?: string, programmeCode?: string): ValidationRuleResult[];
 export declare function validateAssessmentPattern(courseType: CourseType, cos: CourseOutcome[], matrix: AssessmentMatrixCell[], tolerance?: number, componentWeights?: {
@@ -24,7 +24,7 @@ export declare function validateAssessmentPattern(courseType: CourseType, cos: C
     cat2: number;
     assignment2: number;
     terminal: number;
-}, bajajPattern?: BajajAssessmentPattern, credits?: number | string, categoryLetter?: string, isMechanical?: boolean): ValidationRuleResult[];
+}, bajajPattern?: BajajAssessmentPattern, credits?: number | string, categoryLetter?: string, isMechanical?: boolean, isAmcs?: boolean): ValidationRuleResult[];
 export declare function validateSyllabusModules(modules: SyllabusModule[], cos: CourseOutcome[]): ValidationRuleResult[];
 export declare function validateExperimentsAndPlan(experiments: LabExperiment[], coursePlan: LabCoursePlanItem[], cos: CourseOutcome[]): ValidationRuleResult[];
 export interface CourseHoursCriteria {

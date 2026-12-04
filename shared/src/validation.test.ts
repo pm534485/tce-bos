@@ -1081,5 +1081,55 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       expect(nonMechRes.some(e => e.id === 'B9_THEORY_PERIODS_MISMATCH')).toBe(true);
       expect(nonMechRes.some(e => e.id?.startsWith('B9_SCHEDULE_ROW_PERIODS_MAX_'))).toBe(true);
     });
+
+    it('should omit Cognitive/Affective/Psychomotor domain constraints only for AMCS Practical courses', () => {
+      // 6 COs all Cognitive (0 Affective, 0 Psychomotor)
+      const allCogCos: CourseOutcome[] = [
+        { coNo: 'CO1', statement: 'Explain core models.', tpsLevel: 2, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO2', statement: 'Apply statistical methods.', tpsLevel: 3, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO3', statement: 'Analyse data trends.', tpsLevel: 4, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO4', statement: 'Construct predictive models.', tpsLevel: 4, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO5', statement: 'Evaluate model accuracy.', tpsLevel: 5, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+        { coNo: 'CO6', statement: 'Design data pipelines.', tpsLevel: 6, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
+      ];
+
+      // Non-AMCS gets domain distribution warnings
+      const cseCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Computer Science and Engineering', 'CS');
+      expect(cseCoRes.some(e => e.id === 'B5_LAB_COG_RANGE')).toBe(true);
+      expect(cseCoRes.some(e => e.id === 'B5_LAB_AFF_RANGE')).toBe(true);
+      expect(cseCoRes.some(e => e.id === 'B5_LAB_PSY_RANGE')).toBe(true);
+
+      // AMCS skips domain distribution warnings
+      const amcsCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Applied Mathematics and Computational Science (AMCS)', 'DS');
+      expect(amcsCoRes.some(e => e.id === 'B5_LAB_COG_RANGE' || e.id === 'B5_LAB_AFF_RANGE' || e.id === 'B5_LAB_PSY_RANGE')).toBe(false);
+
+      // Matrix totaling 100% per column with 100% Cognitive / 0% Affective / 0% Psychomotor
+      const matrixAllCog = [
+        { coNo: 'CO1', practicalCa: 20, practicalModel: 20, terminalExam: 20 },
+        { coNo: 'CO2', practicalCa: 20, practicalModel: 20, terminalExam: 20 },
+        { coNo: 'CO3', practicalCa: 20, practicalModel: 20, terminalExam: 20 },
+        { coNo: 'CO4', practicalCa: 20, practicalModel: 20, terminalExam: 20 },
+        { coNo: 'CO5', practicalCa: 10, practicalModel: 10, terminalExam: 10 },
+        { coNo: 'CO6', practicalCa: 10, practicalModel: 10, terminalExam: 10 },
+      ];
+
+      // Non-AMCS fails 60/20/20 domain weightage check
+      const cseMatrixRes = validateAssessmentPattern('PRACTICAL', allCogCos, matrixAllCog, 3, undefined, undefined, 2, 'E', false, false);
+      expect(cseMatrixRes.some(e => e.id.startsWith('B6_LAB_DOMAIN_WEIGHTS_'))).toBe(true);
+
+      // AMCS passes with zero domain errors when column totals equal 100%
+      const amcsMatrixRes = validateAssessmentPattern('PRACTICAL', allCogCos, matrixAllCog, 3, undefined, undefined, 2, 'E', false, true);
+      expect(amcsMatrixRes.filter(e => e.severity === 'error')).toHaveLength(0);
+    });
+
+    it('should allow Practical P=6 (3 credits) only for AMCS courses', () => {
+      // AMCS Practical course allows P=6 (3 credits)
+      const amcsRes = validateLtpCredits('PRACTICAL', 'PCC', 0, 0, 6, 3, true);
+      expect(amcsRes.filter(r => r.severity === 'error')).toHaveLength(0);
+
+      // Non-AMCS Practical course rejects P=6 (> 4)
+      const nonAmcsRes = validateLtpCredits('PRACTICAL', 'PCC', 0, 0, 6, 3, false);
+      expect(nonAmcsRes.some(r => r.id === 'B3_PRACTICAL_P_POSITIVE')).toBe(true);
+    });
   });
 });

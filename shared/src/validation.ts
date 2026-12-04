@@ -13,6 +13,7 @@ import {
   isPgCourse,
   resolveCategoryAbbr,
   isMechanicalCourse,
+  isAmcsCourse,
 } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 
@@ -280,7 +281,8 @@ export function validateLtpCredits(
   L: number,
   T: number,
   P: number,
-  credits: number
+  credits: number,
+  isAmcs = false
 ): ValidationRuleResult[] {
   const results: ValidationRuleResult[] = [];
 
@@ -347,13 +349,18 @@ export function validateLtpCredits(
         fixHint: 'Set L = 0 and T = 0 for laboratory courses.',
       });
     }
-    if (P < 2 || P > 4) {
+    const maxPracticalP = isAmcs ? 6 : 4;
+    if (P < 2 || P > maxPracticalP) {
       results.push({
         id: 'B3_PRACTICAL_P_POSITIVE',
         field: 'P',
         severity: 'error',
-        message: 'Practical courses must have practical hours P = 2, 3, or 4.',
-        fixHint: 'Set practical contact hours to 2, 3, or 4.',
+        message: isAmcs
+          ? 'Practical courses for AMCS must have practical hours P between 2 and 6 (1 to 3 credits).'
+          : 'Practical courses must have practical hours P = 2, 3, or 4.',
+        fixHint: isAmcs
+          ? 'Set practical contact hours between 2 and 6.'
+          : 'Set practical contact hours to 2, 3, or 4.',
       });
     }
   }
@@ -783,8 +790,8 @@ export function validateCourseOutcomes(
       }
     });
 
-    // Domain distribution guidance for practical courses with 6+ COs
-    if (cos.length >= 6) {
+    // Domain distribution guidance for practical courses with 6+ COs (not enforced for AMCS)
+    if (cos.length >= 6 && !isAmcsCourse({ department, programmeCode })) {
       if (cogCount < 2 || cogCount > 4) {
         results.push({
           id: 'B5_LAB_COG_RANGE',
@@ -857,7 +864,8 @@ export function validateAssessmentPattern(
   bajajPattern?: BajajAssessmentPattern,
   credits?: number | string,
   categoryLetter?: string,
-  isMechanical = false
+  isMechanical = false,
+  isAmcs = false
 ): ValidationRuleResult[] {
   const results: ValidationRuleResult[] = [];
 
@@ -1196,8 +1204,8 @@ export function validateAssessmentPattern(
       }
     });
 
-    // For Mechanical Engineering Practical courses, only column sums (= 100%) are constrained
-    if (!isMechanical) {
+    // For Mechanical Engineering and AMCS Practical courses, Cognitive/Affective/Psychomotor weightage constraints do not apply
+    if (!isMechanical && !isAmcs) {
       // Domain weightage validation for Practical Course assessment components:
       // 60% Cognitive, 20% Affective, 20% Psychomotor
       const compWeights: Array<{ col: keyof typeof colTotals; label: string }> = [
@@ -1235,7 +1243,9 @@ export function validateAssessmentPattern(
           });
         }
       });
+    }
 
+    if (!isMechanical) {
       // Every CO must appear in at least one component
       cos.forEach(co => {
         if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
@@ -2076,7 +2086,8 @@ export function validateCourse(
     course.L,
     course.T,
     course.P,
-    course.credits
+    course.credits,
+    isAmcsCourse(course)
   ));
 
   // B4: Preamble
@@ -2105,7 +2116,8 @@ export function validateCourse(
     course.bajajAssessmentPattern,
     course.credits,
     course.categoryLetter,
-    isMechanicalCourse(course)
+    isMechanicalCourse(course),
+    isAmcsCourse(course)
   ));
 
   // B7: Syllabus Modules (Theory / TCP, and optional for Practical/Bajaj if modules provided)

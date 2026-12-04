@@ -1,5 +1,5 @@
 // Institutional Validation Engine for SyllabusForge (Regulation 2026)
-import { PROGRAMME_CODES, CATEGORY_ABBREVIATIONS, getCategoryCodesForCourse, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, } from './constants.js';
+import { PROGRAMME_CODES, CATEGORY_ABBREVIATIONS, getCategoryCodesForCourse, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, isAmcsCourse, } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 // Helper: Word count for string
 export function countWords(text) {
@@ -212,7 +212,7 @@ export function computeCredits(L, T, P, courseType) {
     }
     return Number((lNum + tNum + pNum * 0.5).toFixed(1));
 }
-export function validateLtpCredits(courseType, categoryAbbr, L, T, P, credits) {
+export function validateLtpCredits(courseType, categoryAbbr, L, T, P, credits, isAmcs = false) {
     const results = [];
     if (!CATEGORY_ABBREVIATIONS.includes(categoryAbbr)) {
         results.push({
@@ -273,13 +273,18 @@ export function validateLtpCredits(courseType, categoryAbbr, L, T, P, credits) {
                 fixHint: 'Set L = 0 and T = 0 for laboratory courses.',
             });
         }
-        if (P < 2 || P > 4) {
+        const maxPracticalP = isAmcs ? 6 : 4;
+        if (P < 2 || P > maxPracticalP) {
             results.push({
                 id: 'B3_PRACTICAL_P_POSITIVE',
                 field: 'P',
                 severity: 'error',
-                message: 'Practical courses must have practical hours P = 2, 3, or 4.',
-                fixHint: 'Set practical contact hours to 2, 3, or 4.',
+                message: isAmcs
+                    ? 'Practical courses for AMCS must have practical hours P between 2 and 6 (1 to 3 credits).'
+                    : 'Practical courses must have practical hours P = 2, 3, or 4.',
+                fixHint: isAmcs
+                    ? 'Set practical contact hours between 2 and 6.'
+                    : 'Set practical contact hours to 2, 3, or 4.',
             });
         }
     }
@@ -673,8 +678,8 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
                 });
             }
         });
-        // Domain distribution guidance for practical courses with 6+ COs
-        if (cos.length >= 6) {
+        // Domain distribution guidance for practical courses with 6+ COs (not enforced for AMCS)
+        if (cos.length >= 6 && !isAmcsCourse({ department, programmeCode })) {
             if (cogCount < 2 || cogCount > 4) {
                 results.push({
                     id: 'B5_LAB_COG_RANGE',
@@ -732,7 +737,7 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
     return results;
 }
 // B6: Assessment Pattern Validation
-export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3, componentWeights = DEFAULT_CONFIG_SETTINGS.assessmentComponentWeights, bajajPattern, credits, categoryLetter, isMechanical = false) {
+export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3, componentWeights = DEFAULT_CONFIG_SETTINGS.assessmentComponentWeights, bajajPattern, credits, categoryLetter, isMechanical = false, isAmcs = false) {
     const results = [];
     if (courseType === 'BAJAJ') {
         if (!bajajPattern || !bajajPattern.rows || bajajPattern.rows.length === 0) {
@@ -1029,8 +1034,8 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
                 });
             }
         });
-        // For Mechanical Engineering Practical courses, only column sums (= 100%) are constrained
-        if (!isMechanical) {
+        // For Mechanical Engineering and AMCS Practical courses, Cognitive/Affective/Psychomotor weightage constraints do not apply
+        if (!isMechanical && !isAmcs) {
             // Domain weightage validation for Practical Course assessment components:
             // 60% Cognitive, 20% Affective, 20% Psychomotor
             const compWeights = [
@@ -1071,6 +1076,8 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
                     });
                 }
             });
+        }
+        if (!isMechanical) {
             // Every CO must appear in at least one component
             cos.forEach(co => {
                 if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
@@ -1833,13 +1840,13 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
     }, existingProgrammeCodes.filter(c => c !== course.courseCode), course));
     const effectiveCategoryAbbr = (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || course.categoryAbbr);
     // B3: Category, L-T-P, Credits
-    allResults.push(...validateLtpCredits(course.courseType, effectiveCategoryAbbr, course.L, course.T, course.P, course.credits));
+    allResults.push(...validateLtpCredits(course.courseType, effectiveCategoryAbbr, course.L, course.T, course.P, course.credits, isAmcsCourse(course)));
     // B4: Preamble
     allResults.push(...validatePreamble(course.preamble, (course.courseOutcomes || []).map(c => c.statement)));
     // B5: Course Outcomes
     allResults.push(...validateCourseOutcomes(course.courseOutcomes, course.courseType, allowTps1, course.credits, course.department, course.programmeCode));
     // B6: Assessment Pattern
-    allResults.push(...validateAssessmentPattern(course.courseType, course.courseOutcomes || [], course.assessmentMatrix || [], tolerance, componentWeights, course.bajajAssessmentPattern, course.credits, course.categoryLetter, isMechanicalCourse(course)));
+    allResults.push(...validateAssessmentPattern(course.courseType, course.courseOutcomes || [], course.assessmentMatrix || [], tolerance, componentWeights, course.bajajAssessmentPattern, course.credits, course.categoryLetter, isMechanicalCourse(course), isAmcsCourse(course)));
     // B7: Syllabus Modules (Theory / TCP, and optional for Practical/Bajaj if modules provided)
     if (course.courseType === 'THEORY' || course.courseType === 'TCP') {
         allResults.push(...validateSyllabusModules(course.modules, course.courseOutcomes || []));
