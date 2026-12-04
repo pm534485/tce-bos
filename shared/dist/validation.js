@@ -1,5 +1,5 @@
 // Institutional Validation Engine for SyllabusForge (Regulation 2026)
-import { PROGRAMME_CODES, CATEGORY_CODES, CATEGORY_ABBREVIATIONS, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, } from './constants.js';
+import { PROGRAMME_CODES, CATEGORY_ABBREVIATIONS, getCategoryCodesForCourse, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 // Helper: Word count for string
 export function countWords(text) {
@@ -118,7 +118,7 @@ export function computeCourseCode(parts) {
     const { regulationCode, programmeCode, categoryLetter, uniqueLetter, version } = parts;
     return `${regulationCode || ''}${programmeCode || ''}${categoryLetter || ''}${uniqueLetter || ''}${version !== undefined ? version : ''}`;
 }
-export function validateCourseCode(parts, existingProgrammeCodes = []) {
+export function validateCourseCode(parts, existingProgrammeCodes = [], courseContext) {
     const results = [];
     const { regulationCode, programmeCode, categoryLetter, uniqueLetter, version } = parts;
     // RR: 2 digits
@@ -143,7 +143,7 @@ export function validateCourseCode(parts, existingProgrammeCodes = []) {
         });
     }
     // C: Category Letter
-    const validCategories = CATEGORY_CODES.map(c => c.code);
+    const validCategories = getCategoryCodesForCourse({ programmeCode, ...courseContext }).map(c => c.code);
     if (!categoryLetter || !validCategories.includes(categoryLetter)) {
         results.push({
             id: 'B2_CATEGORY_LETTER',
@@ -1734,12 +1734,12 @@ export function evaluateTheoryChecklist(course) {
         },
         {
             id: 15,
-            title: resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
+            title: resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
                 ? 'For OEC courses: at least one Text Book published within 5 years of syllabus year.'
                 : 'For advanced courses: all books published within 5 years of syllabus year.',
             passed: course.courseType === 'PRACTICAL' ? true : (() => {
                 const year = course.regulationYear || 2026;
-                const effectiveAbbr = resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr);
+                const effectiveAbbr = resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course);
                 if (effectiveAbbr === 'OEC') {
                     const tbs = course.textBooks || [];
                     if (tbs.length === 0)
@@ -1761,7 +1761,7 @@ export function evaluateTheoryChecklist(course) {
             })(),
             reason: course.courseType === 'PRACTICAL'
                 ? 'Not applicable for Laboratory courses.'
-                : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
+                : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
                     ? 'At least one Text Book within 5 years for OEC (other text books and reference books have no recency restriction).'
                     : 'At least one publication within 5 years for advanced/elective courses.',
         },
@@ -1811,8 +1811,8 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
         categoryLetter: course.categoryLetter,
         uniqueLetter: course.uniqueLetter,
         version: course.version,
-    }, existingProgrammeCodes.filter(c => c !== course.courseCode)));
-    const effectiveCategoryAbbr = (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || course.categoryAbbr);
+    }, existingProgrammeCodes.filter(c => c !== course.courseCode), course));
+    const effectiveCategoryAbbr = (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || course.categoryAbbr);
     // B3: Category, L-T-P, Credits
     allResults.push(...validateLtpCredits(course.courseType, effectiveCategoryAbbr, course.L, course.T, course.P, course.credits));
     // B4: Preamble

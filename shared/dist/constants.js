@@ -374,10 +374,53 @@ export const COURSE_CATEGORIES_TABLE_3 = [
     { name: 'TCE MOOCS Courses', codes: ['M'], defaultAbbr: 'OEC' },
     { name: 'Internship', codes: ['T'], defaultAbbr: 'EEC' },
 ];
-export function resolveCategoryAbbr(categoryLetter, currentAbbr) {
+export const AMCS_CATEGORY_CODES = [
+    { code: 'C', name: 'Professional Core Courses (Theory)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'D', name: 'Professional Core Courses (Theory)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'E', name: 'Professional Core Courses (Lab)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'K', name: 'Foundation Courses', defaultAbbr: 'ESC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'L', name: 'Employability Enhancement Courses', defaultAbbr: 'EEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'P', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'Q', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'R', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'V', name: 'Value-Added Course', defaultAbbr: 'AC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'N', name: 'NPTEL Courses', defaultAbbr: 'OEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+    { code: 'A', name: 'Audit Courses', defaultAbbr: 'AC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+];
+export const AMCS_CATEGORIES_TABLE_3 = [
+    { name: 'Professional Core Courses (Theory)', codes: ['C', 'D'], defaultAbbr: 'PCC' },
+    { name: 'Professional Core Courses (Lab)', codes: ['E'], defaultAbbr: 'PCC' },
+    { name: 'Foundation Courses', codes: ['K'], defaultAbbr: 'ESC' },
+    { name: 'Employability Enhancement Courses', codes: ['L'], defaultAbbr: 'EEC' },
+    { name: 'Programme Elective Courses', codes: ['P', 'Q', 'R'], defaultAbbr: 'PEC' },
+    { name: 'Value-Added Course', codes: ['V'], defaultAbbr: 'AC' },
+    { name: 'NPTEL Courses', codes: ['N'], defaultAbbr: 'OEC' },
+    { name: 'Audit Courses', codes: ['A'], defaultAbbr: 'AC' },
+];
+export function isAmcsCourse(course) {
+    if (!course)
+        return false;
+    const dept = (course.department || '').trim().toLowerCase();
+    if (dept.includes('applied mathematics') || dept.includes('amcs') || dept.includes('data science'))
+        return true;
+    const prog = (course.programmeCode || '').trim().toUpperCase();
+    if (prog === 'DS')
+        return true;
+    const code = (course.courseCode || '').trim().toUpperCase();
+    if (code.length >= 4 && code.substring(2, 4) === 'DS')
+        return true;
+    return false;
+}
+export function getCategoriesTableForCourse(course) {
+    return isAmcsCourse(course) ? AMCS_CATEGORIES_TABLE_3 : COURSE_CATEGORIES_TABLE_3;
+}
+export function getCategoryCodesForCourse(course) {
+    return isAmcsCourse(course) ? AMCS_CATEGORY_CODES : CATEGORY_CODES;
+}
+export function resolveCategoryAbbr(categoryLetter, currentAbbr, course) {
     const letter = (categoryLetter || '').trim().toUpperCase();
     if (letter) {
-        const matched = CATEGORY_CODES.find(c => c.code === letter);
+        const matched = getCategoryCodesForCourse(course).find(c => c.code === letter);
         if (matched)
             return matched.defaultAbbr;
     }

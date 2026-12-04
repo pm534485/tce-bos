@@ -9,7 +9,11 @@ export interface CourseCodeParts {
     version: number | string;
 }
 export declare function computeCourseCode(parts: CourseCodeParts): string;
-export declare function validateCourseCode(parts: CourseCodeParts, existingProgrammeCodes?: string[]): ValidationRuleResult[];
+export declare function validateCourseCode(parts: CourseCodeParts, existingProgrammeCodes?: string[], courseContext?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+}): ValidationRuleResult[];
 export declare function computeCredits(L: number, T: number, P: number, courseType?: CourseType): number;
 export declare function validateLtpCredits(courseType: CourseType, categoryAbbr: string, L: number, T: number, P: number, credits: number): ValidationRuleResult[];
 export declare function validatePreamble(preamble: string, coStatements?: string[]): ValidationRuleResult[];

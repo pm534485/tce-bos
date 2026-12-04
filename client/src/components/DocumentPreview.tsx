@@ -737,7 +737,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                 <td rowSpan={2} className="text-center font-bold border border-black p-1.5 w-[10%] align-middle">Total<br />Hours</td>
               </tr>
               <tr>
-                <td className="text-center border border-black p-1.5">{resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC'}</td>
+                <td className="text-center border border-black p-1.5">{resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || 'PCC'}</td>
                 <td className="text-center border border-black p-1.5">{course.L !== undefined && course.L !== null ? course.L : 0}</td>
                 <td className="text-center border border-black p-1.5">{course.T !== undefined && course.T !== null ? course.T : 0}</td>
                 <td className="text-center border border-black p-1.5">{course.P !== undefined && course.P !== null ? course.P : 0}</td>
@@ -779,7 +779,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                 )}
               </tr>
               <tr>
-                <td className="text-center border border-black p-1.5">{resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || '—'}</td>
+                <td className="text-center border border-black p-1.5">{resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || '—'}</td>
                 <td className="text-center border border-black p-1.5">{course.L !== undefined && course.L !== null ? course.L : '_'}</td>
                 <td className="text-center border border-black p-1.5">{course.T !== undefined && course.T !== null ? course.T : '_'}</td>
                 <td className="text-center border border-black p-1.5">{course.P !== undefined && course.P !== null ? course.P : '_'}</td>

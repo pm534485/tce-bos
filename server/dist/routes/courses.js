@@ -110,13 +110,13 @@ router.get('/', authenticate, async (req, res) => {
         const courses = await Course.find(filter).sort({ updatedAt: -1 });
         const normalizedCourses = courses.map(c => {
             const obj = c.toObject();
-            if (obj.categoryLetter) {
-                obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
-            }
             if (obj.programmeCode) {
                 const canonicalDept = getDepartmentForProgramme(obj.programmeCode);
                 if (canonicalDept)
                     obj.department = canonicalDept;
+            }
+            if (obj.categoryLetter) {
+                obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr, obj);
             }
             return obj;
         });
@@ -192,13 +192,13 @@ router.get('/:id', authenticate, async (req, res) => {
             return;
         }
         const obj = course.toObject();
-        if (obj.categoryLetter) {
-            obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr);
-        }
         if (obj.programmeCode) {
             const canonicalDept = getDepartmentForProgramme(obj.programmeCode);
             if (canonicalDept)
                 obj.department = canonicalDept;
+        }
+        if (obj.categoryLetter) {
+            obj.categoryAbbr = resolveCategoryAbbr(obj.categoryLetter, obj.categoryAbbr, obj);
         }
         res.json(obj);
     }
@@ -219,7 +219,7 @@ router.post('/', authenticate, async (req, res) => {
         }
         // Auto-compute course code & canonical categoryAbbr
         if (courseData.categoryLetter) {
-            courseData.categoryAbbr = resolveCategoryAbbr(courseData.categoryLetter, courseData.categoryAbbr);
+            courseData.categoryAbbr = resolveCategoryAbbr(courseData.categoryLetter, courseData.categoryAbbr, courseData);
         }
         courseData.courseCode = computeCourseCode({
             regulationCode: courseData.regulationCode || '26',
@@ -403,10 +403,14 @@ router.put('/:id', authenticate, async (req, res) => {
         if (updateData.teExamType === '') {
             delete updateData.teExamType;
         }
-        // Ensure canonical categoryAbbr matches categoryLetter (e.g. F/G -> OEC)
+        // Ensure canonical categoryAbbr matches categoryLetter (e.g. F/G -> OEC, AMCS E -> PCC)
         const effectiveCategoryLetter = updateData.categoryLetter || existing.categoryLetter;
         if (effectiveCategoryLetter) {
-            updateData.categoryAbbr = resolveCategoryAbbr(effectiveCategoryLetter, updateData.categoryAbbr || existing.categoryAbbr);
+            updateData.categoryAbbr = resolveCategoryAbbr(effectiveCategoryLetter, updateData.categoryAbbr || existing.categoryAbbr, {
+                department: updateData.department || existing.department,
+                programmeCode: updateData.programmeCode || existing.programmeCode,
+                courseCode: updateData.courseCode || existing.courseCode,
+            });
         }
         // Recalculate course code if components changed
         if (updateData.programmeCode || updateData.categoryLetter || updateData.uniqueLetter || updateData.regulationCode) {

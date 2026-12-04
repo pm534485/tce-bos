@@ -409,7 +409,7 @@ export const Dashboard: React.FC = () => {
                       {c.courseType}
                     </span>
                     <span>•</span>
-                    <span className="text-slate-600">{resolveCategoryAbbr(c.categoryLetter, c.categoryAbbr) || 'PCC'}</span>
+                    <span className="text-slate-600">{resolveCategoryAbbr(c.categoryLetter, c.categoryAbbr, c) || 'PCC'}</span>
                     <span>•</span>
                     <span className="text-slate-700 font-bold">
                       {c.credits} Credits (L-T-P: {c.L}-{c.T}-{c.P})

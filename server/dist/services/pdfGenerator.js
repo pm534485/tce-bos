@@ -521,7 +521,7 @@ export function buildCourseInnerHtml(course, options) {
       <td rowspan="2" class="center font-bold" style="width: 10%;">Total<br>Hours</td>
     </tr>
     <tr>
-      <td class="center">${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC'}</td>
+      <td class="center">${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || 'PCC'}</td>
       <td class="center">${course.L !== undefined && course.L !== null ? course.L : 0}</td>
       <td class="center">${course.T !== undefined && course.T !== null ? course.T : 0}</td>
       <td class="center">${course.P !== undefined && course.P !== null ? course.P : 0}</td>
@@ -551,7 +551,7 @@ export function buildCourseInnerHtml(course, options) {
       ${isTcp ? `<td class="center" style="width: 12%;">TE Type</td>` : ''}
     </tr>
     <tr>
-      <td class="center">${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) || 'PCC'}</td>
+      <td class="center">${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) || 'PCC'}</td>
       <td class="center">${course.L}</td>
       <td class="center">${course.T}</td>
       <td class="center">${course.P}</td>

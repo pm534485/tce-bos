@@ -973,5 +973,70 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       const resMechTheory = validateAssessmentPattern('THEORY', mechCos, mechTheoryMatrix, 3, undefined, undefined, 3, 'C', true);
       expect(resMechTheory).toHaveLength(0);
     });
+
+    it('should restrict category options to the 8 AMCS Regulation 2026 categories only for AMCS courses', async () => {
+      const {
+        isAmcsCourse,
+        getCategoriesTableForCourse,
+        getCategoryCodesForCourse,
+        resolveCategoryAbbr,
+        COURSE_CATEGORIES_TABLE_3,
+        AMCS_CATEGORIES_TABLE_3,
+      } = await import('./constants.js');
+
+      const amcsCourse = { department: 'Applied Mathematics and Computational Science (AMCS)', programmeCode: 'DS' };
+      const cseCourse = { department: 'Computer Science and Engineering', programmeCode: 'CS' };
+
+      expect(isAmcsCourse(amcsCourse)).toBe(true);
+      expect(isAmcsCourse({ programmeCode: 'DS' })).toBe(true);
+      expect(isAmcsCourse({ courseCode: '26DSC00' })).toBe(true);
+      expect(isAmcsCourse(cseCourse)).toBe(false);
+
+      const amcsTable = getCategoriesTableForCourse(amcsCourse);
+      expect(amcsTable).toEqual(AMCS_CATEGORIES_TABLE_3);
+      expect(amcsTable).toHaveLength(8);
+      expect(amcsTable.map(c => c.name)).toEqual([
+        'Professional Core Courses (Theory)',
+        'Professional Core Courses (Lab)',
+        'Foundation Courses',
+        'Employability Enhancement Courses',
+        'Programme Elective Courses',
+        'Value-Added Course',
+        'NPTEL Courses',
+        'Audit Courses',
+      ]);
+
+      const amcsLetters = getCategoryCodesForCourse(amcsCourse).map(c => c.code);
+      expect(amcsLetters).toEqual(['C', 'D', 'E', 'K', 'L', 'P', 'Q', 'R', 'V', 'N', 'A']);
+      expect(amcsLetters).not.toContain('S');
+      expect(amcsLetters).not.toContain('G');
+      expect(amcsLetters).not.toContain('F');
+      expect(amcsLetters).not.toContain('H');
+
+      // Other departments keep full Table 3 categories and E -> ESC
+      expect(getCategoriesTableForCourse(cseCourse)).toBe(COURSE_CATEGORIES_TABLE_3);
+      expect(resolveCategoryAbbr('E', '', cseCourse)).toBe('ESC');
+      // AMCS maps E (Professional Core Courses (Lab)) -> PCC
+      expect(resolveCategoryAbbr('E', '', amcsCourse)).toBe('PCC');
+
+      // Course code validation rejects BSC ('S') for AMCS while accepting it for CSE
+      const amcsCodeInvalid = validateCourseCode({
+        regulationCode: '26',
+        programmeCode: 'DS',
+        categoryLetter: 'S',
+        uniqueLetter: 'A',
+        version: 0,
+      }, [], amcsCourse);
+      expect(amcsCodeInvalid.some(e => e.id === 'B2_CATEGORY_LETTER')).toBe(true);
+
+      const cseCodeValid = validateCourseCode({
+        regulationCode: '26',
+        programmeCode: 'CS',
+        categoryLetter: 'S',
+        uniqueLetter: 'A',
+        version: 0,
+      }, [], cseCourse);
+      expect(cseCodeValid.some(e => e.id === 'B2_CATEGORY_LETTER')).toBe(false);
+    });
   });
 });

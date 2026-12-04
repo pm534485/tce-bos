@@ -66,7 +66,28 @@ export interface CourseCategoryTable3 {
     defaultAbbr: CategoryAbbreviation;
 }
 export declare const COURSE_CATEGORIES_TABLE_3: CourseCategoryTable3[];
-export declare function resolveCategoryAbbr(categoryLetter?: string, currentAbbr?: string): string;
+export declare const AMCS_CATEGORY_CODES: CategoryCode[];
+export declare const AMCS_CATEGORIES_TABLE_3: CourseCategoryTable3[];
+export declare function isAmcsCourse(course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): boolean;
+export declare function getCategoriesTableForCourse(course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): CourseCategoryTable3[];
+export declare function getCategoryCodesForCourse(course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): CategoryCode[];
+export declare function resolveCategoryAbbr(categoryLetter?: string, currentAbbr?: string, course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): string;
 export declare function isMechanicalCourse(course?: {
     department?: string;
     programmeCode?: string;

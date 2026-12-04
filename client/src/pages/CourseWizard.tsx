@@ -24,10 +24,10 @@ import {
   getProgrammesForDepartment,
   getDepartmentForProgramme,
   getDisplayTeType,
-  CATEGORY_CODES,
   CATEGORY_ABBREVIATIONS,
   CATEGORY_OPTIONS,
-  COURSE_CATEGORIES_TABLE_3,
+  getCategoriesTableForCourse,
+  getCategoryCodesForCourse,
   resolveCategoryAbbr,
   isMechanicalCourse,
   formatAssessmentNoteText,
@@ -1789,7 +1789,7 @@ export const CourseWizard: React.FC = () => {
             fetched.lectureScheduleItems = [];
           }
           if (fetched.categoryLetter) {
-            const resolvedAbbr = resolveCategoryAbbr(fetched.categoryLetter, fetched.categoryAbbr);
+            const resolvedAbbr = resolveCategoryAbbr(fetched.categoryLetter, fetched.categoryAbbr, fetched);
             if (resolvedAbbr) fetched.categoryAbbr = resolvedAbbr as any;
           }
           if (
@@ -1974,6 +1974,16 @@ export const CourseWizard: React.FC = () => {
         department: dept,
         programmeCode: nextProg,
       };
+      const deptCodes = getCategoryCodesForCourse(updated);
+      if (updated.categoryLetter) {
+        const matchedCode = deptCodes.find(c => c.code === updated.categoryLetter);
+        if (!matchedCode) {
+          updated.categoryLetter = '';
+          updated.categoryAbbr = '' as any;
+        } else {
+          updated.categoryAbbr = matchedCode.defaultAbbr as any;
+        }
+      }
       updated.courseCode = computeCourseCode({
         regulationCode: updated.regulationCode,
         programmeCode: updated.programmeCode,
@@ -1987,17 +1997,27 @@ export const CourseWizard: React.FC = () => {
     if (nextProg) touchField('programmeCode');
   };
 
+  const courseCategoriesTable = useMemo(
+    () => getCategoriesTableForCourse(course),
+    [course.department, course.programmeCode, course.courseCode]
+  );
+
+  const courseCategoryCodes = useMemo(
+    () => getCategoryCodesForCourse(course),
+    [course.department, course.programmeCode, course.courseCode]
+  );
+
   // Active Table 3 Category matching course.categoryLetter or course.categoryAbbr
   const activeTable3Category = useMemo(() => {
     if (course.categoryLetter) {
-      const matchByLetter = COURSE_CATEGORIES_TABLE_3.find(c => c.codes.includes(course.categoryLetter));
+      const matchByLetter = courseCategoriesTable.find(c => c.codes.includes(course.categoryLetter));
       if (matchByLetter) return matchByLetter;
     }
     if (course.categoryAbbr) {
-      return COURSE_CATEGORIES_TABLE_3.find(c => c.defaultAbbr === course.categoryAbbr) || null;
+      return courseCategoriesTable.find(c => c.defaultAbbr === course.categoryAbbr) || null;
     }
     return null;
-  }, [course.categoryLetter, course.categoryAbbr]);
+  }, [courseCategoriesTable, course.categoryLetter, course.categoryAbbr]);
 
   // Available letter codes for the currently selected category
   const availableCategoryCodes = useMemo(() => {
@@ -2008,11 +2028,11 @@ export const CourseWizard: React.FC = () => {
       }));
     }
     if (course.categoryAbbr) {
-      const filtered = CATEGORY_CODES.filter(c => c.defaultAbbr === course.categoryAbbr);
+      const filtered = courseCategoryCodes.filter(c => c.defaultAbbr === course.categoryAbbr);
       if (filtered.length > 0) return filtered;
     }
-    return CATEGORY_CODES;
-  }, [activeTable3Category, course.categoryAbbr]);
+    return courseCategoryCodes;
+  }, [activeTable3Category, course.categoryAbbr, courseCategoryCodes]);
 
   // Descriptive course type metadata for prominent display across all headers
   const courseTypeInfo = useMemo(() => {
@@ -2545,6 +2565,16 @@ export const CourseWizard: React.FC = () => {
           if (matchedDept) {
             updated.department = matchedDept;
           }
+          const deptCodes = getCategoryCodesForCourse(updated);
+          if (updated.categoryLetter) {
+            const matchedCode = deptCodes.find(c => c.code === updated.categoryLetter);
+            if (!matchedCode) {
+              updated.categoryLetter = '';
+              updated.categoryAbbr = '' as any;
+            } else {
+              updated.categoryAbbr = matchedCode.defaultAbbr as any;
+            }
+          }
         }
         updated.courseCode = computeCourseCode({
           regulationCode: updated.regulationCode,
@@ -2557,7 +2587,7 @@ export const CourseWizard: React.FC = () => {
 
       // Handle Table 3 category selection
       if (field === 'categoryTable3') {
-        const cat = COURSE_CATEGORIES_TABLE_3.find(c => c.name === value);
+        const cat = getCategoriesTableForCourse(updated).find(c => c.name === value);
         if (cat) {
           updated.categoryAbbr = cat.defaultAbbr as any;
           if (!cat.codes.includes(updated.categoryLetter)) {
@@ -2576,7 +2606,7 @@ export const CourseWizard: React.FC = () => {
       // Handle category selection: when category abbreviation changes (e.g. PCC, PEC, BSC, etc.)
       if (field === 'categoryAbbr') {
         updated.categoryAbbr = value as any;
-        const matchingCodes = CATEGORY_CODES.filter(c => c.defaultAbbr === value);
+        const matchingCodes = getCategoryCodesForCourse(updated).filter(c => c.defaultAbbr === value);
         // If current categoryLetter doesn't belong to this newly selected category, default to its first designated letter
         if (matchingCodes.length > 0 && !matchingCodes.some(c => c.code === updated.categoryLetter)) {
           updated.categoryLetter = matchingCodes[0].code;
@@ -2593,7 +2623,7 @@ export const CourseWizard: React.FC = () => {
       // Auto-suggest category abbreviation when category letter changes
       if (field === 'categoryLetter') {
         updated.categoryLetter = value;
-        const cat = CATEGORY_CODES.find(c => c.code === value);
+        const cat = getCategoryCodesForCourse(updated).find(c => c.code === value);
         if (cat) {
           updated.categoryAbbr = cat.defaultAbbr as any;
         }
@@ -3498,8 +3528,8 @@ export const CourseWizard: React.FC = () => {
 
                         {/* Value Row */}
                         <div className="p-2.5 text-xs sm:text-sm font-bold text-slate-900 border-r border-slate-900 flex items-center justify-center">
-                          {resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) ? (
-                            resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr)
+                          {resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) ? (
+                            resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course)
                           ) : (
                             <span className="text-slate-400 font-bold select-none">—</span>
                           )}
@@ -3648,7 +3678,7 @@ export const CourseWizard: React.FC = () => {
                               title="Select Category"
                             >
                               <option value="" disabled>Select Category</option>
-                              {COURSE_CATEGORIES_TABLE_3.map(cat => (
+                              {courseCategoriesTable.map(cat => (
                                 <option key={cat.name} value={cat.name}>
                                   {cat.name} ({cat.codes.join(', ')})
                                 </option>
@@ -3656,7 +3686,7 @@ export const CourseWizard: React.FC = () => {
                             </select>
                           </div>
                           <span className="text-[10px] text-emerald-800 font-bold block tracking-wide">
-                            Category {activeTable3Category ? `(${activeTable3Category.defaultAbbr})` : (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) ? `(${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr)})` : '')}
+                            Category {activeTable3Category ? `(${activeTable3Category.defaultAbbr})` : (resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) ? `(${resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course)})` : '')}
                           </span>
                         </div>
 
@@ -7143,7 +7173,7 @@ export const CourseWizard: React.FC = () => {
                       <p className="text-sm text-slate-500 mt-1">
                         {course.courseType === 'PRACTICAL'
                           ? 'Must specify at least 1 and up to 6 Reference Books or Laboratory Manuals with mandatory edition, publisher, and publication year. Text Books are optional for laboratory courses.'
-                          : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
+                          : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
                           ? 'Must specify 1 to 2 Text Books (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'
                           : 'Must specify 1 to 2 Text Books and 3 to 6 Reference Books with mandatory edition, publisher, and publication year.'}
                       </p>
@@ -7155,7 +7185,7 @@ export const CourseWizard: React.FC = () => {
                         <span className="font-bold text-xs text-slate-800">
                           {course.courseType === 'PRACTICAL'
                             ? 'Text Books (Optional for Laboratory courses, up to 2):'
-                            : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr) === 'OEC'
+                            : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
                             ? 'Text Books (1–2 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'
                             : 'Text Books (1–2 required, format: Author, "Title", Publisher, Edition, Year):'}
                         </span>
