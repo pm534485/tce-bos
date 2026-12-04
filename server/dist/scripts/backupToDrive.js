@@ -145,7 +145,13 @@ async function runDriveBackup() {
             result = JSON.parse(rawText);
         }
         catch {
-            throw new Error(`Unexpected response from Google Drive webhook (HTTP ${response.status}): ${rawText.slice(0, 300)}`);
+            const readableBody = rawText
+                .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+                .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            throw new Error(`Unexpected response from Google Drive webhook (HTTP ${response.status}): ${readableBody.slice(0, 400) || rawText.slice(0, 300)}`);
         }
         if (!response.ok || !result?.ok) {
             throw new Error(result?.error || `Google Drive upload failed (HTTP ${response.status})`);
