@@ -371,9 +371,16 @@ router.put('/:id', authenticate, async (req, res) => {
             res.status(404).json({ error: 'Course not found.' });
             return;
         }
-        // Check if course is locked (APPROVED / FINALIZED cannot be edited directly; must be revised)
-        if (existing.status === 'FINALIZED') {
-            res.status(400).json({ error: 'This course is locked/finalized. Create a revision to make edits.' });
+        // Check if course is locked:
+        // - FINALIZED courses cannot be edited directly
+        // - APPROVED courses cannot be edited unless returned for review (or unlocked by Admin)
+        const canOverrideApprovedLock = req.user?.role === 'ADMIN';
+        if (existing.status === 'FINALIZED' || (existing.status === 'APPROVED' && !canOverrideApprovedLock)) {
+            res.status(403).json({
+                error: existing.status === 'FINALIZED'
+                    ? 'This course is finalized and locked. Create a revision to make edits.'
+                    : 'This course has been approved by the BoS Coordinator and is locked. It can only be edited after it is returned for review.',
+            });
             return;
         }
         // Check if another staff currently holds the editing lock
@@ -531,6 +538,12 @@ router.post('/:id/submit', authenticate, async (req, res) => {
         const course = await Course.findById(req.params.id);
         if (!course) {
             res.status(404).json({ error: 'Course not found.' });
+            return;
+        }
+        if (course.status === 'FINALIZED' || course.status === 'APPROVED') {
+            res.status(403).json({
+                error: 'This course is already approved/finalized and cannot be re-submitted unless returned for review.',
+            });
             return;
         }
         const existingCourses = await Course.find({

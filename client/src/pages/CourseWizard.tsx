@@ -83,6 +83,7 @@ import {
   Menu,
   Lock,
   ExternalLink,
+  MessageSquare,
 } from 'lucide-react';
 
 export const VALID_UNIQUE_LETTERS = [
@@ -1932,9 +1933,13 @@ export const CourseWizard: React.FC = () => {
     loadData();
   }, [id, user]);
 
+  const isApprovedLocked =
+    course.status === 'FINALIZED' ||
+    (course.status === 'APPROVED' && user?.role !== 'ADMIN');
+
   // Acquire and periodically refresh editing lock if this is an existing course
   useEffect(() => {
-    if (!id || activeEditorLock) return;
+    if (!id || activeEditorLock || isApprovedLocked) return;
 
     let isSubscribed = true;
 
@@ -1970,7 +1975,7 @@ export const CourseWizard: React.FC = () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       api.releaseCourseLock(id).catch(() => {});
     };
-  }, [id, activeEditorLock]);
+  }, [id, activeEditorLock, isApprovedLocked]);
 
   // Compute live validation report
   const otherCodes = course._id
@@ -2485,7 +2490,7 @@ export const CourseWizard: React.FC = () => {
   );
 
   useEffect(() => {
-    if (!isAutoSaveEnabled || activeEditorLock) return;
+    if (!isAutoSaveEnabled || activeEditorLock || isApprovedLocked) return;
 
     if (duplicateCourse) {
       setSaveErrorMessage(`Course code ${course.courseCode || displaySubjectCode} is already registered to "${duplicateCourse.courseName}". Please choose a different sequence letter.`);
@@ -2536,10 +2541,14 @@ export const CourseWizard: React.FC = () => {
     return () => {
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     };
-  }, [course, isAutoSaveEnabled, isStep0Complete, canAutoCreateDraft, duplicateCourse, activeEditorLock]);
+  }, [course, isAutoSaveEnabled, isStep0Complete, canAutoCreateDraft, duplicateCourse, activeEditorLock, isApprovedLocked]);
 
   // Handle Initial Draft Creation
   const handleSaveDraft = async (): Promise<Course | null> => {
+    if (isApprovedLocked) {
+      alert('Cannot save: This course has been approved and is locked from editing unless returned for review.');
+      return null;
+    }
     if (activeEditorLock) {
       alert(`Cannot save: This course is currently locked by ${activeEditorLock.userName || activeEditorLock.userEmail || 'another staff'}.`);
       return null;
@@ -2605,6 +2614,7 @@ export const CourseWizard: React.FC = () => {
 
   // Update field helpers
   const updateField = (field: keyof Course | 'categoryTable3', value: any) => {
+    if (isApprovedLocked) return;
     // Mark field as touched when user changes it
     setTouchedFields(prev => new Set(prev).add(field as string));
     setCourse(prev => {
@@ -3243,31 +3253,38 @@ export const CourseWizard: React.FC = () => {
             </button>
           </div>
 
-          {/* Auto Save Option */}
-          <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors select-none">
-            <input
-              type="checkbox"
-              checked={isAutoSaveEnabled}
-              onChange={e => toggleAutoSave(e.target.checked)}
-              className="rounded text-[#7B1113] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5 cursor-pointer"
-            />
-            <span className="font-bold text-slate-800">Auto-save</span>
-            {isAutoSaveEnabled && (
-              <span className="hidden sm:inline-flex items-center space-x-1 text-[10px] font-normal ml-1">
-                {isSaving ? (
-                  <span className="flex items-center text-amber-600 animate-pulse font-medium">
-                    <RefreshCw className="w-2.5 h-2.5 animate-spin mr-0.5" /> Saving...
-                  </span>
-                ) : lastSaved ? (
-                  <span className="text-emerald-700 font-medium" title={`Last saved at ${lastSaved.toLocaleTimeString()}`}>
-                    • Saved {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                ) : (
-                  <span className="text-emerald-600 font-medium">• ON</span>
-                )}
-              </span>
-            )}
-          </label>
+          {/* Auto Save Option or Locked Badge */}
+          {isApprovedLocked ? (
+            <div className="flex items-center space-x-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md text-xs font-bold text-emerald-800 select-none">
+              <Lock className="w-3.5 h-3.5 text-emerald-700" />
+              <span>Approved • Read-Only</span>
+            </div>
+          ) : (
+            <label className="flex items-center space-x-1.5 cursor-pointer bg-slate-50 border border-slate-200 px-2.5 py-1 rounded-md text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors select-none">
+              <input
+                type="checkbox"
+                checked={isAutoSaveEnabled}
+                onChange={e => toggleAutoSave(e.target.checked)}
+                className="rounded text-[#7B1113] focus:ring-0 focus:ring-offset-0 h-3.5 w-3.5 cursor-pointer"
+              />
+              <span className="font-bold text-slate-800">Auto-save</span>
+              {isAutoSaveEnabled && (
+                <span className="hidden sm:inline-flex items-center space-x-1 text-[10px] font-normal ml-1">
+                  {isSaving ? (
+                    <span className="flex items-center text-amber-600 animate-pulse font-medium">
+                      <RefreshCw className="w-2.5 h-2.5 animate-spin mr-0.5" /> Saving...
+                    </span>
+                  ) : lastSaved ? (
+                    <span className="text-emerald-700 font-medium" title={`Last saved at ${lastSaved.toLocaleTimeString()}`}>
+                      • Saved {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  ) : (
+                    <span className="text-emerald-600 font-medium">• ON</span>
+                  )}
+                </span>
+              )}
+            </label>
+          )}
 
           {(course.status === 'APPROVED' || course.status === 'FINALIZED') && (
             <button
@@ -3360,6 +3377,129 @@ export const CourseWizard: React.FC = () => {
 
       {/* Main Workspace - Full width to fit all screen sizes without side margins */}
       <div className="w-full px-3 sm:px-6 lg:px-8 py-2 sm:py-2.5 flex flex-col">
+        {/* Approved & Locked Read-Only Banner */}
+        {isApprovedLocked && (
+          <div className="mb-3 p-3.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-emerald-950 animate-in fade-in">
+            <div className="flex items-start sm:items-center space-x-2.5 min-w-0">
+              <div className="p-2 rounded-lg bg-emerald-200/80 text-emerald-900 flex-shrink-0">
+                <Lock className="w-5 h-5 text-emerald-900" />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-emerald-950 flex items-center gap-1.5 flex-wrap">
+                  <span>
+                    {course.status === 'FINALIZED' ? 'Syllabus Finalized & Locked' : 'Approved by BoS Coordinator'}
+                  </span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
+                    Read-Only Mode
+                  </span>
+                </h4>
+                <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
+                  This syllabus is locked and cannot be modified by faculty unless returned for review by the BoS Coordinator (or unlocked by the Administrator).
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="px-3 py-1.5 rounded-lg border border-emerald-300 bg-white hover:bg-emerald-100 text-emerald-900 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('preview')}
+                className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>View Document</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* BoS Review Comments / Return Feedback Panel (visible to Faculty & Reviewers) */}
+        {Array.isArray(course.comments) && course.comments.length > 0 && (() => {
+          const isReturned = course.status === 'RETURNED';
+          const sortedComments = [...course.comments].reverse();
+          const jumpToSectionStep = (sectionName?: string) => {
+            const s = (sectionName || '').toLowerCase();
+            let targetId = 'identity';
+            if (s.includes('outcome') || s.includes('sdg')) targetId = 'cos';
+            else if (s.includes('assessment')) targetId = 'assessment';
+            else if (s.includes('syllabus') || s.includes('module') || s.includes('schedule') || s.includes('experiment')) targetId = 'syllabus';
+            else if (s.includes('resource') || s.includes('book')) targetId = 'resources';
+            else if (s.includes('designer')) targetId = 'designers';
+            const idx = steps.findIndex(st => st.id === targetId);
+            if (idx >= 0) {
+              setActiveTab('wizard');
+              setCurrentStep(idx);
+            }
+          };
+
+          return (
+            <div
+              className={`mb-3 rounded-xl border-2 p-3.5 shadow-sm space-y-2.5 animate-in fade-in ${
+                isReturned
+                  ? 'bg-rose-50/90 border-rose-300 text-rose-950'
+                  : 'bg-slate-50 border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center space-x-2">
+                  <MessageSquare className={`w-4 h-4 ${isReturned ? 'text-rose-600' : 'text-slate-600'}`} />
+                  <span className="text-xs font-extrabold uppercase tracking-wide">
+                    {isReturned
+                      ? `Returned for Changes — BoS Review Comments (${course.comments.length})`
+                      : `BoS Review History & Comments (${course.comments.length})`}
+                  </span>
+                </div>
+                {isReturned && (
+                  <span className="text-[11px] font-semibold text-rose-700">
+                    Click a section badge below to jump directly to that section
+                  </span>
+                )}
+              </div>
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {sortedComments.map((cm, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-2.5 rounded-lg border text-xs ${
+                      isReturned
+                        ? 'bg-white border-rose-200'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <span className="font-bold text-slate-900">
+                        {cm.userName || 'Reviewer'}{cm.userRole ? ` (${cm.userRole})` : ''}
+                        {cm.createdAt && (
+                          <span className="ml-2 text-[10px] font-normal text-slate-400">
+                            {new Date(cm.createdAt).toLocaleString()}
+                          </span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => jumpToSectionStep(cm.section)}
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded cursor-pointer transition-colors ${
+                          isReturned
+                            ? 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-200'
+                            : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
+                        }`}
+                        title="Jump to this section in the Form Wizard"
+                      >
+                        Section: {cm.section || 'General'}
+                      </button>
+                    </div>
+                    <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">{cm.comment}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Active Editor Lock Warning Banner */}
         {activeEditorLock && (
           <div className="mb-3 p-3.5 rounded-xl bg-amber-50 border-2 border-amber-300 shadow-sm flex items-start sm:items-center justify-between gap-3 text-amber-900 animate-in fade-in">
@@ -3511,6 +3651,7 @@ export const CourseWizard: React.FC = () => {
 
             {/* Center Wizard Form Container — Content hugs natural height without bottom void */}
             <div className="w-full bg-white border-2 border-[#7B1113] rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-start">
+              <fieldset disabled={isApprovedLocked} className={isApprovedLocked ? 'min-w-0 opacity-90' : 'min-w-0'}>
               <div>
                 {/* ============================================================== */}
                 {/* PERSISTENT TCE INSTITUTIONAL COURSE HEADER (OFFICIAL TABLE)   */}
@@ -8120,6 +8261,7 @@ export const CourseWizard: React.FC = () => {
                   </div>
                 )}
               </div>
+              </fieldset>
 
               {/* Wizard Bottom Navigation Buttons */}
               <div className="flex items-center justify-between pt-4 border-t border-slate-200 mt-4">
@@ -8165,15 +8307,15 @@ export const CourseWizard: React.FC = () => {
                 ) : (
                   <button
                     onClick={handleSubmitForReview}
-                    disabled={!validationReport.isValid || course.status === 'FINALIZED'}
+                    disabled={!validationReport.isValid || isApprovedLocked || course.status === 'FINALIZED' || course.status === 'APPROVED'}
                     className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-md transition-all ${
-                      validationReport.isValid && course.status !== 'FINALIZED'
+                      validationReport.isValid && !isApprovedLocked && course.status !== 'FINALIZED' && course.status !== 'APPROVED'
                         ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20 active:scale-95'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Submit for Review</span>
+                    <span>{course.status === 'APPROVED' || course.status === 'FINALIZED' ? 'Already Approved' : 'Submit for Review'}</span>
                   </button>
                 )}
               </div>

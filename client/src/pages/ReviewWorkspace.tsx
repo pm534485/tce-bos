@@ -853,9 +853,12 @@ export const ReviewWorkspace: React.FC = () => {
                     <button
                       onClick={() => handleReviewAction('RETURN')}
                       disabled={isSubmitting}
+                      title="Return syllabus to faculty with your section & feedback remarks (unlocks approved courses for faculty edits)"
                       className="px-4 py-2 rounded-xl border border-rose-300 bg-red-50 hover:bg-rose-100 text-rose-700 font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer"
                     >
-                      Return for Changes
+                      {selectedCourse.status === 'APPROVED' || selectedCourse.status === 'FINALIZED'
+                        ? 'Return for Review'
+                        : 'Return for Changes'}
                     </button>
                     <button
                       onClick={() => handleReviewAction('APPROVE')}

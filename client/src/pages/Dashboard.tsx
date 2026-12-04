@@ -23,6 +23,8 @@ import {
   Sparkles,
   X,
   Info,
+  Lock,
+  MessageSquare,
 } from 'lucide-react';
 
 // Helper to determine if a course was made/designed by the logged-in user
@@ -419,23 +421,87 @@ export const Dashboard: React.FC = () => {
                   <p className="text-xs text-slate-600 mt-3 line-clamp-2 leading-relaxed">
                     {c.preamble || 'No preamble defined yet.'}
                   </p>
+
+                  {/* Review Comments Preview (shown on RETURNED / reviewed courses for faculty) */}
+                  {Array.isArray(c.comments) && c.comments.length > 0 && (() => {
+                    const latestComment = c.comments[c.comments.length - 1];
+                    const isReturned = c.status === 'RETURNED';
+                    if (!isReturned && c.status !== 'APPROVED') return null;
+                    return (
+                      <div
+                        className={`mt-3 p-2.5 rounded-xl border text-[11px] space-y-1 ${
+                          isReturned
+                            ? 'bg-rose-50 border-rose-200 text-rose-950'
+                            : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold flex items-center gap-1">
+                            <MessageSquare className={`w-3 h-3 ${isReturned ? 'text-rose-600' : 'text-emerald-600'}`} />
+                            <span>{isReturned ? 'BoS Return Comment' : 'Reviewer Note'}</span>
+                          </span>
+                          <span
+                            className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                              isReturned ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            Section: {latestComment.section || 'General'}
+                          </span>
+                        </div>
+                        <p className="line-clamp-2 leading-snug font-medium">
+                          {latestComment.comment}
+                        </p>
+                        {c.comments.length > 1 && (
+                          <span className="text-[10px] opacity-75 block">
+                            +{c.comments.length - 1} more review comment{c.comments.length - 1 === 1 ? '' : 's'} inside
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 {/* Card Footer Actions */}
                 <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
                   <span className="font-semibold text-slate-600">Semester {c.semester}</span>
                   <div className="flex items-center space-x-1.5">
-                    <button
-                      onClick={e => {
-                        e.stopPropagation();
-                        navigate(`/courses/${c._id}`);
-                      }}
-                      title="Edit this syllabus in Course Wizard"
-                      className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 hover:border-sky-300 font-bold text-xs shadow-2xs transition-all cursor-pointer active:scale-95"
-                    >
-                      <Edit3 className="w-3.5 h-3.5 text-sky-600" />
-                      <span>Edit Syllabus</span>
-                    </button>
+                    {(() => {
+                      const isLockedForEditing = c.status === 'FINALIZED' || (c.status === 'APPROVED' && user?.role !== 'ADMIN');
+                      return (
+                        <button
+                          onClick={e => {
+                            e.stopPropagation();
+                            navigate(`/courses/${c._id}`);
+                          }}
+                          title={
+                            isLockedForEditing
+                              ? 'Approved and locked for editing (view syllabus only)'
+                              : c.status === 'RETURNED'
+                              ? 'Open to view review feedback and make requested edits'
+                              : 'Edit this syllabus in Course Wizard'
+                          }
+                          className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg border font-bold text-xs shadow-2xs transition-all cursor-pointer active:scale-95 ${
+                            isLockedForEditing
+                              ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                              : c.status === 'RETURNED'
+                              ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200'
+                              : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-200 hover:border-sky-300'
+                          }`}
+                        >
+                          {isLockedForEditing ? (
+                            <>
+                              <Lock className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>View Syllabus</span>
+                            </>
+                          ) : (
+                            <>
+                              <Edit3 className={`w-3.5 h-3.5 ${c.status === 'RETURNED' ? 'text-rose-600' : 'text-sky-600'}`} />
+                              <span>{c.status === 'RETURNED' ? 'Revise & Edit' : 'Edit Syllabus'}</span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })()}
                     {(c.status === 'APPROVED' || c.status === 'FINALIZED') && (
                       <button
                         onClick={e => handleRevise(c._id!, e)}
