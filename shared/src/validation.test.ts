@@ -652,20 +652,7 @@ describe('B10: Learning Resources Validation', () => {
     expect(res.some(e => e.id.includes('B10_PUBLISHER_MISSING'))).toBe(true);
   });
 
-  it('should enforce 5-year recency rule for advanced/elective courses', () => {
-    const oldBooks: LearningResource[] = [
-      { type: 'TEXT', authors: 'Old Author', title: 'Classic Algorithms', edition: '1st', publisher: 'Old Press', year: 2010 },
-    ];
-    const oldRefs: LearningResource[] = [
-      { type: 'REFERENCE', authors: 'Ref 1', title: 'Ref Title 1', edition: '1st', publisher: 'Press 1', year: 2012 },
-      { type: 'REFERENCE', authors: 'Ref 2', title: 'Ref Title 2', edition: '1st', publisher: 'Press 2', year: 2014 },
-      { type: 'REFERENCE', authors: 'Ref 3', title: 'Ref Title 3', edition: '1st', publisher: 'Press 3', year: 2015 },
-    ];
-    const res = validateLearningResources(oldBooks, oldRefs, 2026, true);
-    expect(res.some(e => e.id.includes('B10_RECENCY_ADVANCED'))).toBe(true);
-  });
-
-  it('should enforce 5-year recency ONLY on at least 1 textbook (and not reference books) for OEC category', () => {
+  it('should require at least 1 textbook within the last 5 years while allowing other textbooks & reference books to be older across all course types & categories', () => {
     const oldBooks: LearningResource[] = [
       { type: 'TEXT', authors: 'Old Author', title: 'Classic Algorithms', edition: '1st', publisher: 'Old Press', year: 2010 },
     ];
@@ -675,21 +662,21 @@ describe('B10: Learning Resources Validation', () => {
       { type: 'REFERENCE', authors: 'Ref 3', title: 'Ref Title 3', edition: '1st', publisher: 'Press 3', year: 2015 },
     ];
 
-    // Non-OEC standard course (e.g. PCC): older textbooks & reference books pass (previous behavior preserved)
-    const resNonOec = validateLearningResources(oldBooks, oldRefs, 2026, false, 'THEORY', 'PCC');
-    expect(resNonOec.filter(r => r.severity === 'error')).toHaveLength(0);
+    // All-old textbooks fail across PCC, PEC, OEC, THEORY, TCP, BAJAJ
+    expect(validateLearningResources(oldBooks, oldRefs, 2026, false, 'THEORY', 'PCC').some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
+    expect(validateLearningResources(oldBooks, oldRefs, 2026, true, 'THEORY', 'PEC').some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
+    expect(validateLearningResources(oldBooks, oldRefs, 2026, true, 'TCP', 'OEC').some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
+    expect(validateLearningResources(oldBooks, oldRefs, 2026, false, 'BAJAJ', 'PEC').some(e => e.id === 'B10_NO_RECENT_TEXTBOOK')).toBe(true);
 
-    // OEC with all old textbooks -> fails B10_NO_RECENT_TEXTBOOK_OEC
-    const resOecFail = validateLearningResources(oldBooks, oldRefs, 2026, true, 'THEORY', 'OEC');
-    expect(resOecFail.some(e => e.id === 'B10_NO_RECENT_TEXTBOOK_OEC')).toBe(true);
-
-    // OEC with 1 recent textbook (2022) + 1 older textbook (2008) + all older reference books -> passes
+    // 1 recent textbook (2022) + 1 older textbook (> 5 yrs, 2008) + all older reference books (> 5 yrs) passes cleanly
     const mixedBooks: LearningResource[] = [
       { type: 'TEXT', authors: 'Classic Author', title: 'Foundations', edition: '1st', publisher: 'Classic Press', year: 2008 },
       { type: 'TEXT', authors: 'Recent Author', title: 'Modern Methods', edition: '2nd', publisher: 'Pearson', year: 2022 },
     ];
-    const resOecPass = validateLearningResources(mixedBooks, oldRefs, 2026, true, 'THEORY', 'OEC');
-    expect(resOecPass.filter(r => r.severity === 'error')).toHaveLength(0);
+    expect(validateLearningResources(mixedBooks, oldRefs, 2026, false, 'THEORY', 'PCC').filter(r => r.severity === 'error')).toHaveLength(0);
+    expect(validateLearningResources(mixedBooks, oldRefs, 2026, true, 'THEORY', 'PEC').filter(r => r.severity === 'error')).toHaveLength(0);
+    expect(validateLearningResources(mixedBooks, oldRefs, 2026, true, 'TCP', 'OEC').filter(r => r.severity === 'error')).toHaveLength(0);
+    expect(validateLearningResources(mixedBooks, oldRefs, 2026, false, 'BAJAJ', 'PCC').filter(r => r.severity === 'error')).toHaveLength(0);
   });
 
   it('should resolve category F and G to OEC even if legacy categoryAbbr was saved as BSC', async () => {

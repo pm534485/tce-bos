@@ -7416,9 +7416,7 @@ export const CourseWizard: React.FC = () => {
                       <p className="text-sm text-slate-500 mt-1">
                         {course.courseType === 'PRACTICAL'
                           ? 'Must specify at least 1 and up to 6 Reference Books or Laboratory Manuals with mandatory edition, publisher, and publication year. Text Books are optional for laboratory courses.'
-                          : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
-                          ? 'Must specify 1 to 2 Text Books (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'
-                          : 'Must specify 1 to 2 Text Books and 3 to 6 Reference Books with mandatory edition, publisher, and publication year.'}
+                          : 'Must specify 1 to 2 Text Books (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'}
                       </p>
                     </div>
 
@@ -7428,9 +7426,7 @@ export const CourseWizard: React.FC = () => {
                         <span className="font-bold text-xs text-slate-800">
                           {course.courseType === 'PRACTICAL'
                             ? 'Text Books (Optional for Laboratory courses, up to 2):'
-                            : resolveCategoryAbbr(course.categoryLetter, course.categoryAbbr, course) === 'OEC'
-                            ? 'Text Books (1–2 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'
-                            : 'Text Books (1–2 required, format: Author, "Title", Publisher, Edition, Year):'}
+                            : 'Text Books (1–2 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'}
                         </span>
                         <span className="text-xs text-slate-500 font-semibold">
                           {(course.textBooks || []).length} / 2
@@ -7816,15 +7812,15 @@ export const CourseWizard: React.FC = () => {
                       <InlineFieldError field="textBooks" />
                       <InlineFieldError field="referenceBooks" />
                       {!touchedFields.has('textBooks') && (course.textBooks || []).length > 0 && (() => {
-                        const oecErr = validationReport.errors.find(e => e.id === 'B10_NO_RECENT_TEXTBOOK_OEC');
-                        if (!oecErr) return null;
+                        const recencyErr = validationReport.errors.find(e => e.id === 'B10_NO_RECENT_TEXTBOOK');
+                        if (!recencyErr) return null;
                         return (
                           <div className="mt-1.5 p-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 flex items-start space-x-2 animate-in fade-in duration-150">
                             <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
                             <div className="flex-1">
-                              <span className="font-semibold">{oecErr.message}</span>
-                              {oecErr.fixHint && (
-                                <span className="block text-[11px] text-red-600 mt-0.5">{oecErr.fixHint}</span>
+                              <span className="font-semibold">{recencyErr.message}</span>
+                              {recencyErr.fixHint && (
+                                <span className="block text-[11px] text-red-600 mt-0.5">{recencyErr.fixHint}</span>
                               )}
                             </div>
                           </div>
