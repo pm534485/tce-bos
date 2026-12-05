@@ -178,8 +178,6 @@ router.post('/login', async (req, res) => {
                 { email: normalized + '@tce.edu' },
             ],
         });
-        // Check if logging in as predefined BOS Coordinator
-        const matchedCoordinator = PREDEFINED_COORDINATORS.find(c => c.email.toLowerCase() === normalized || c.email.split('@')[0].toLowerCase() === normalized);
         // Auto-seed/ensure admin account exists
         if (!user && isAdminUser) {
             const salt = await bcrypt.genSalt(10);
@@ -195,21 +193,6 @@ router.post('/login', async (req, res) => {
             });
             await user.save();
         }
-        // Auto-seed predefined BOS Coordinator account if logging in with valid coordinator email
-        if (!user && matchedCoordinator) {
-            const salt = await bcrypt.genSalt(10);
-            const passwordHash = await bcrypt.hash(matchedCoordinator.defaultPassword, salt);
-            user = new User({
-                name: matchedCoordinator.name,
-                email: matchedCoordinator.email.toLowerCase(),
-                passwordHash,
-                role: 'BOS_COORDINATOR',
-                department: matchedCoordinator.department,
-                designation: 'BOS Coordinator',
-                programmeAccess: matchedCoordinator.programmeAccess,
-            });
-            await user.save();
-        }
         if (!user) {
             res.status(401).json({ error: 'Invalid email or password.' });
             return;
@@ -219,12 +202,14 @@ router.post('/login', async (req, res) => {
             // Enforce current Admin password so legacy default hashes cannot be reused
             isMatch = password === 'Admin2026';
         }
+        else if (user.role === 'BOS_COORDINATOR' || user.role === 'HOD') {
+            res.status(403).json({
+                error: 'BOS Coordinator / HoD login is restricted to authorized @tce.edu Google Sign-In accounts configured by the Administrator.',
+            });
+            return;
+        }
         else if (user.passwordHash) {
             isMatch = await bcrypt.compare(password, user.passwordHash);
-        }
-        // Also allow predefined coordinator default password if user is coordinator
-        if (!isMatch && matchedCoordinator && password === matchedCoordinator.defaultPassword) {
-            isMatch = true;
         }
         if (!isMatch) {
             res.status(401).json({ error: 'Invalid email or password.' });
