@@ -207,7 +207,7 @@ router.post('/login', async (req, res): Promise<void> => {
     // Auto-seed/ensure admin account exists
     if (!user && isAdminUser) {
       const salt = await bcrypt.genSalt(10);
-      const passwordHash = await bcrypt.hash('AdminPassword2026!', salt);
+      const passwordHash = await bcrypt.hash('Admin2026', salt);
       user = new User({
         name: 'Academic Administrator',
         email: normalized.includes('@') ? normalized : 'admin@tce.edu',
@@ -242,12 +242,11 @@ router.post('/login', async (req, res): Promise<void> => {
     }
 
     let isMatch = false;
-    if (user.passwordHash) {
+    if (user.role === 'ADMIN' || isAdminUser) {
+      // Enforce current Admin password so legacy default hashes cannot be reused
+      isMatch = password === 'Admin2026';
+    } else if (user.passwordHash) {
       isMatch = await bcrypt.compare(password, user.passwordHash);
-    }
-    // Also allow default Admin password if logging into admin role
-    if (!isMatch && (user.role === 'ADMIN' || isAdminUser) && (password === 'AdminPassword2026!' || password === 'admin123')) {
-      isMatch = true;
     }
     // Also allow predefined coordinator default password if user is coordinator
     if (!isMatch && matchedCoordinator && password === matchedCoordinator.defaultPassword) {

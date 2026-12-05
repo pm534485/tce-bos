@@ -19,7 +19,7 @@ export const SEED_USERS = [
   {
     name: 'Academic Administrator',
     email: 'admin@syllabusforge.edu',
-    password: 'AdminPassword2026!',
+    password: 'Admin2026',
     role: 'ADMIN',
     department: 'Curriculum Development Cell',
     designation: 'Dean Academic',
