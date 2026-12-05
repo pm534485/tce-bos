@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
+import { getBosCoordinatorsByDept, findCoordinatorDepartment } from '../services/bosCoordinatorService.js';
 import { authenticate, JWT_SECRET, requireRole } from '../middleware/auth.js';
 const router = Router();
 export const PREDEFINED_COORDINATORS = [
@@ -261,7 +262,7 @@ export const TCE_EMAIL_REGEX = ALLOWED_EMAIL_REGEX;
 // POST /api/auth/google - Login with Google (Strictly TCE Institutional accounts)
 router.post('/google', async (req, res) => {
     try {
-        let { credential, accessToken, email, name, avatar, googleId } = req.body;
+        let { credential, accessToken, email, name, avatar, googleId, loginMode, selectedDepartment } = req.body;
         let emailVerified = false;
         const expectedClientId = process.env.GOOGLE_CLIENT_ID || '615647398835-fo26hv337bphlvkoq6g91m0hu0b0ub1p.apps.googleusercontent.com';
         // Verify token with Google
@@ -401,6 +402,23 @@ router.post('/google', async (req, res) => {
             return;
         }
         const normalizedEmail = email.trim().toLowerCase();
+        // Check BOS Coordinator / HoD allow-list configured by Admin
+        const coordinatorsByDept = await getBosCoordinatorsByDept();
+        const matchedCoordDept = findCoordinatorDepartment(normalizedEmail, coordinatorsByDept);
+        if (loginMode === 'coordinator') {
+            if (!matchedCoordDept) {
+                res.status(403).json({
+                    error: `Access denied. "${normalizedEmail}" is not authorized as a BOS Coordinator / HoD. Please contact the Administrator or use Faculty Login.`,
+                });
+                return;
+            }
+            if (selectedDepartment && selectedDepartment !== matchedCoordDept) {
+                res.status(403).json({
+                    error: `Access denied. "${normalizedEmail}" is not authorized as a BOS Coordinator / HoD for ${selectedDepartment}.`,
+                });
+                return;
+            }
+        }
         // Find or create user in MongoDB
         let user = await User.findOne({ email: normalizedEmail });
         if (user) {
@@ -412,6 +430,20 @@ router.post('/google', async (req, res) => {
             if (name && !user.name)
                 user.name = name;
             user.authProvider = 'google';
+            // Sync BOS_COORDINATOR role & department with Admin allow-list (preserve ADMIN)
+            if (user.role !== 'ADMIN') {
+                if (matchedCoordDept) {
+                    user.role = 'BOS_COORDINATOR';
+                    user.department = matchedCoordDept;
+                    if (!user.designation || user.designation === 'Assistant Professor') {
+                        user.designation = 'BOS Coordinator';
+                    }
+                }
+                else if (user.role === 'BOS_COORDINATOR' || user.role === 'HOD') {
+                    user.role = 'FACULTY';
+                    user.designation = 'Assistant Professor';
+                }
+            }
             await user.save();
         }
         else {
@@ -480,19 +512,10 @@ router.post('/google', async (req, res) => {
             else if (isDeptPattern(['eng', 'english'])) {
                 department = 'English';
             }
-            const isCoord = PREDEFINED_COORDINATORS.find(c => c.email.toLowerCase() === normalizedEmail);
-            let role = isCoord ? 'BOS_COORDINATOR' : 'FACULTY';
-            let designation = isCoord ? 'BOS Coordinator' : 'Assistant Professor';
-            if (isCoord) {
-                department = isCoord.department;
-            }
-            else if (normalizedEmail.startsWith('admin') || normalizedEmail.startsWith('dean')) {
-                role = 'ADMIN';
-                designation = 'Dean Academic';
-            }
-            else if (normalizedEmail.startsWith('hod')) {
-                role = 'HOD';
-                designation = 'Professor & Head';
+            let role = matchedCoordDept ? 'BOS_COORDINATOR' : 'FACULTY';
+            let designation = matchedCoordDept ? 'BOS Coordinator' : 'Assistant Professor';
+            if (matchedCoordDept) {
+                department = matchedCoordDept;
             }
             user = new User({
                 name: cleanName,

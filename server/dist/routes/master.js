@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { ProgrammeCodeModel, CategoryCodeModel, TpsVerbModel, LabObjectiveModel, GeneralCoPoolModel, PerformanceIndicatorModel, SdgListModel, DomainToSdgMapModel, TcpWeightageTableModel, ConfigSettingsModel, } from '../models/MasterData.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { BOS_DEPARTMENTS } from '@syllabusforge/shared';
+import { getBosCoordinatorsByDept, saveBosCoordinatorsByDept } from '../services/bosCoordinatorService.js';
 const router = Router();
 const MODEL_MAP = {
     programmes: ProgrammeCodeModel,
@@ -192,6 +194,38 @@ router.delete('/:collection/:id', authenticate, requireRole(['ADMIN']), async (r
         }
         await model.findByIdAndDelete(id);
         res.json({ message: 'Deleted successfully.' });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// GET /api/master/bos-coordinators (Admin only)
+router.get('/bos-coordinators', authenticate, requireRole(['ADMIN']), async (req, res) => {
+    try {
+        const coordinatorsByDept = await getBosCoordinatorsByDept();
+        res.json({
+            departments: BOS_DEPARTMENTS,
+            coordinatorsByDept,
+        });
+    }
+    catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+// PUT /api/master/bos-coordinators (Admin only)
+router.put('/bos-coordinators', authenticate, requireRole(['ADMIN']), async (req, res) => {
+    try {
+        const { coordinatorsByDept } = req.body || {};
+        if (!coordinatorsByDept || typeof coordinatorsByDept !== 'object') {
+            res.status(400).json({ error: 'coordinatorsByDept object is required.' });
+            return;
+        }
+        const saved = await saveBosCoordinatorsByDept(coordinatorsByDept);
+        res.json({
+            message: 'BOS Coordinator & HoD access list updated successfully.',
+            departments: BOS_DEPARTMENTS,
+            coordinatorsByDept: saved,
+        });
     }
     catch (err) {
         res.status(500).json({ error: err.message });

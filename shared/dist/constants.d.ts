@@ -208,4 +208,6 @@ export declare const DEFAULT_CONFIG_SETTINGS: {
         totalMax: number;
     };
 };
+export declare const BOS_DEPARTMENTS: string[];
+export declare const DEFAULT_BOS_COORDINATORS_BY_DEPT: Record<string, string[]>;
 //# sourceMappingURL=constants.d.ts.map

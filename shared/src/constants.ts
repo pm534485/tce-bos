@@ -1031,3 +1031,46 @@ export const DEFAULT_CONFIG_SETTINGS = {
     totalMax: 8,
   },
 };
+
+export const BOS_DEPARTMENTS: string[] = [
+  'Civil Engineering',
+  'Computer Science and Engineering',
+  'Artificial Intelligence and Machine Learning',
+  'Electronics and Communication Engineering',
+  'Electrical and Electronics Engineering',
+  'Mechanical Engineering',
+  'Information Technology',
+  'Mechatronics',
+  'Applied Mathematics and Computational Science (AMCS)',
+  'Computer Applications',
+  'Computer Science and Business Systems',
+  'Fashion Technology',
+  'Mathematics',
+  'Physics',
+  'Chemistry',
+  'English',
+];
+
+export const DEFAULT_BOS_COORDINATORS_BY_DEPT: Record<string, string[]> = {
+  'Civil Engineering': [],
+  'Computer Science and Engineering': ['shalinie@tce.edu'],
+  'Artificial Intelligence and Machine Learning': [],
+  'Electronics and Communication Engineering': [
+    'naveenmegaa@tce.edu',
+    'venthiru@tce.edu',
+    'pgsvels@tce.edu',
+    'javece@tce.edu',
+  ],
+  'Electrical and Electronics Engineering': [],
+  'Mechanical Engineering': ['pmmech@tce.edu', 'govardhanans@tce.edu'],
+  'Information Technology': ['cdcse@tce.edu', 'spmit@tce.edu'],
+  'Mechatronics': ['mrimect@tce.edu', 'psmeee@tce.edu'],
+  'Applied Mathematics and Computational Science (AMCS)': ['anithad@tce.edu'],
+  'Computer Applications': ['pccse@tce.edu', 'svlcse@tce.edu', 'srmca@tce.edu'],
+  'Computer Science and Business Systems': ['mkkdit@tce.edu'],
+  'Fashion Technology': [],
+  'Mathematics': ['anithavalli@tce.edu', 'pkamat@tce.edu'],
+  'Physics': [],
+  'Chemistry': [],
+  'English': [],
+};

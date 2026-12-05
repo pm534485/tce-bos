@@ -59,7 +59,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
-  googleLogin: (data: { email?: string; name?: string; credential?: string; accessToken?: string; avatar?: string; googleId?: string }) =>
+  googleLogin: (data: {
+    email?: string;
+    name?: string;
+    credential?: string;
+    accessToken?: string;
+    avatar?: string;
+    googleId?: string;
+    loginMode?: 'faculty' | 'coordinator';
+    selectedDepartment?: string;
+  }) =>
     request<{ token: string; user: User }>('/auth/google', {
       method: 'POST',
       body: JSON.stringify(data),
@@ -352,4 +361,13 @@ export const api = {
       }>;
       baseDir: string;
     }>('/backup/list'),
+
+  // BOS Coordinators & HoDs Allow-list (Admin)
+  getBosCoordinators: () =>
+    request<{ departments: string[]; coordinatorsByDept: Record<string, string[]> }>('/master/bos-coordinators'),
+  updateBosCoordinators: (coordinatorsByDept: Record<string, string[]>) =>
+    request<{ message: string; departments: string[]; coordinatorsByDept: Record<string, string[]> }>('/master/bos-coordinators', {
+      method: 'PUT',
+      body: JSON.stringify({ coordinatorsByDept }),
+    }),
 };
