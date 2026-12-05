@@ -1346,8 +1346,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
           </div>
         )}
 
-        {/* Learning Resources (ONLY for Theory and TCP) */}
-        {!isPractical && (
+        {/* Learning Resources (shown for Theory/TCP, and for Practical if any resources were added) */}
+        {(!isPractical || (course.textBooks && course.textBooks.length > 0) || (course.referenceBooks && course.referenceBooks.length > 0) || (course.webResources && course.webResources.some(w => formatNptel(w).trim().length > 0))) && (
           <div className="section-block">
             <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Learning Resources
@@ -1366,14 +1366,18 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
               </>
             )}
 
-            <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
-              Reference Books &amp; web resources
-            </div>
-            <ul className="list-disc pl-5 space-y-0.5 text-xs text-black">
-              {(course.referenceBooks || []).map((b, idx) => (
-                <li key={idx} className="text-justify">{formatCitation(b)}</li>
-              ))}
-            </ul>
+            {(!isPractical || (course.referenceBooks && course.referenceBooks.length > 0)) && (
+              <>
+                <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
+                  Reference Books &amp; web resources
+                </div>
+                <ul className="list-disc pl-5 space-y-0.5 text-xs text-black">
+                  {(course.referenceBooks || []).map((b, idx) => (
+                    <li key={idx} className="text-justify">{formatCitation(b)}</li>
+                  ))}
+                </ul>
+              </>
+            )}
             {(() => {
               const validNptel = (course.webResources || []).filter(w => {
                 const formatted = formatNptel(w);

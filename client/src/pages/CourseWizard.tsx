@@ -2280,14 +2280,10 @@ export const CourseWizard: React.FC = () => {
           !validationReport.errors.some(e => e.field.startsWith('modules') || e.field.startsWith('lectureScheduleItems'))
   );
 
-  // Step 5 validation: Learning Resources
+  // Step 5 validation: Learning Resources (optional for Practical / Laboratory courses)
   const isStep5Complete = Boolean(
     course.courseType === 'PRACTICAL'
-      ? (course.referenceBooks || []).length >= 1 &&
-        (course.referenceBooks || []).length <= 6 &&
-        (course.referenceBooks || []).every(rb => (rb.title || '').trim().length > 0 && (rb.authors || '').trim().length > 0 && (rb.edition || '').trim().length > 0 && (rb.publisher || '').trim().length > 0 && Boolean(rb.year)) &&
-        ((course.textBooks || []).length === 0 || (course.textBooks || []).every(tb => (tb.title || '').trim().length > 0 && (tb.authors || '').trim().length > 0 && (tb.edition || '').trim().length > 0 && (tb.publisher || '').trim().length > 0 && Boolean(tb.year))) &&
-        !validationReport.errors.some(e => e.field.startsWith('textBooks') || e.field.startsWith('referenceBooks'))
+      ? !validationReport.errors.some(e => e.field.startsWith('textBooks') || e.field.startsWith('referenceBooks'))
       : (course.textBooks || []).length >= 1 &&
         (course.textBooks || []).every(tb => (tb.title || '').trim().length > 0 && (tb.authors || '').trim().length > 0 && (tb.edition || '').trim().length > 0 && (tb.publisher || '').trim().length > 0 && Boolean(tb.year)) &&
         (course.referenceBooks || []).length >= 3 &&
@@ -3044,9 +3040,13 @@ export const CourseWizard: React.FC = () => {
       title: isPracticalCourse ? '5. List of Experiments with CO Mapping' : ((course.courseType === 'TCP' || course.courseType === 'BAJAJ') ? '5. Syllabus & Experiments' : '5. Syllabus & Content'),
       desc:  isPracticalCourse ? 'Experiments with CO Mapping' : ((course.courseType === 'TCP' || course.courseType === 'BAJAJ') ? 'Modules, Schedule & Experiments' : 'Modules & Schedule'),
     },
-    ...(isPracticalCourse ? [] : [{ id: 'resources', title: '6. Learning Resources', desc: 'Text & reference books' }]),
-    { id: 'designers', title: isPracticalCourse ? '6. Course Designers' : '7. Course Designers', desc: 'Faculty details & emails' },
-    { id: 'review',    title: isPracticalCourse ? '7. Review & Submit'  : '8. Review & Submit',  desc: '17-point compliance audit' },
+    {
+      id: 'resources',
+      title: isPracticalCourse ? '6. Learning Resources (Optional)' : '6. Learning Resources',
+      desc: isPracticalCourse ? 'Optional text & reference books' : 'Text & reference books',
+    },
+    { id: 'designers', title: '7. Course Designers', desc: 'Faculty details & emails' },
+    { id: 'review',    title: '8. Review & Submit',  desc: '17-point compliance audit' },
   ];
 
   // Derive current step id so rendering is index-independent
@@ -7411,7 +7411,7 @@ export const CourseWizard: React.FC = () => {
                       <h2 className="text-xl font-bold text-slate-900">6. Learning Resources</h2>
                       <p className="text-sm text-slate-500 mt-1">
                         {course.courseType === 'PRACTICAL'
-                          ? 'Must specify at least 1 and up to 6 Reference Books or Laboratory Manuals with mandatory edition, publisher, and publication year. Text Books are optional for laboratory courses.'
+                          ? 'Optional for laboratory courses. You may add Text Books, Reference Books / Lab Manuals, or Web Resources if needed, or click Next to skip.'
                           : 'Must specify at least 1 Text Book (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'}
                       </p>
                     </div>
@@ -7565,11 +7565,11 @@ export const CourseWizard: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-slate-800">
                           {course.courseType === 'PRACTICAL'
-                            ? 'Reference Books / Lab Manuals (1–6 required):'
+                            ? 'Reference Books / Lab Manuals (Optional for Laboratory courses):'
                             : 'Reference Books (3–6 required):'}
                         </span>
                         <span className="text-xs text-slate-500 font-semibold">
-                          {(course.referenceBooks || []).length} / {course.courseType === 'PRACTICAL' ? '1–6' : '3–6'}
+                          {(course.referenceBooks || []).length}{course.courseType === 'PRACTICAL' ? ' added' : ' / 3–6'}
                         </span>
                       </div>
                       {(course.referenceBooks || []).map((b, idx) => (
