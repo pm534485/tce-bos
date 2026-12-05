@@ -2286,10 +2286,9 @@ export const CourseWizard: React.FC = () => {
       ? (course.referenceBooks || []).length >= 1 &&
         (course.referenceBooks || []).length <= 6 &&
         (course.referenceBooks || []).every(rb => (rb.title || '').trim().length > 0 && (rb.authors || '').trim().length > 0 && (rb.edition || '').trim().length > 0 && (rb.publisher || '').trim().length > 0 && Boolean(rb.year)) &&
-        ((course.textBooks || []).length === 0 || ((course.textBooks || []).length <= 2 && (course.textBooks || []).every(tb => (tb.title || '').trim().length > 0 && (tb.authors || '').trim().length > 0 && (tb.edition || '').trim().length > 0 && (tb.publisher || '').trim().length > 0 && Boolean(tb.year)))) &&
+        ((course.textBooks || []).length === 0 || (course.textBooks || []).every(tb => (tb.title || '').trim().length > 0 && (tb.authors || '').trim().length > 0 && (tb.edition || '').trim().length > 0 && (tb.publisher || '').trim().length > 0 && Boolean(tb.year))) &&
         !validationReport.errors.some(e => e.field.startsWith('textBooks') || e.field.startsWith('referenceBooks'))
       : (course.textBooks || []).length >= 1 &&
-        (course.textBooks || []).length <= 2 &&
         (course.textBooks || []).every(tb => (tb.title || '').trim().length > 0 && (tb.authors || '').trim().length > 0 && (tb.edition || '').trim().length > 0 && (tb.publisher || '').trim().length > 0 && Boolean(tb.year)) &&
         (course.referenceBooks || []).length >= 3 &&
         (course.referenceBooks || []).length <= 6 &&
@@ -2440,10 +2439,7 @@ export const CourseWizard: React.FC = () => {
 
         // Check textbooks for Theory
         if (!isLab) {
-          if (tbs.length === 0) return 'Add at least 1 Text Book (1–2 required) to continue';
-          if (tbs.length > 2) return `A course can have at most 2 Text Books (currently ${tbs.length})`;
-        } else {
-          if (tbs.length > 2) return `A laboratory course can have at most 2 Text Books (currently ${tbs.length})`;
+          if (tbs.length === 0) return 'Add at least 1 Text Book to continue';
         }
         for (let i = 0; i < tbs.length; i++) {
           const b = tbs[i];
@@ -7416,7 +7412,7 @@ export const CourseWizard: React.FC = () => {
                       <p className="text-sm text-slate-500 mt-1">
                         {course.courseType === 'PRACTICAL'
                           ? 'Must specify at least 1 and up to 6 Reference Books or Laboratory Manuals with mandatory edition, publisher, and publication year. Text Books are optional for laboratory courses.'
-                          : 'Must specify 1 to 2 Text Books (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'}
+                          : 'Must specify at least 1 Text Book (at least 1 published within the last 5 years; others can be older) and 3 to 6 Reference Books (no recency restriction) with mandatory edition, publisher, and publication year.'}
                       </p>
                     </div>
 
@@ -7425,11 +7421,11 @@ export const CourseWizard: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="font-bold text-xs text-slate-800">
                           {course.courseType === 'PRACTICAL'
-                            ? 'Text Books (Optional for Laboratory courses, up to 2):'
-                            : 'Text Books (1–2 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'}
+                            ? 'Text Books (Optional for Laboratory courses):'
+                            : 'Text Books (at least 1 required, at least 1 within last 5 years; format: Author, "Title", Publisher, Edition, Year):'}
                         </span>
                         <span className="text-xs text-slate-500 font-semibold">
-                          {(course.textBooks || []).length} / 2
+                          {(course.textBooks || []).length} added
                         </span>
                       </div>
                       {(course.textBooks || []).map((b, idx) => (
@@ -7545,25 +7541,23 @@ export const CourseWizard: React.FC = () => {
                         </div>
                       ))}
 
-                      {(course.textBooks || []).length < 2 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const newBook: LearningResource = {
-                              type: 'TEXT',
-                              authors: '',
-                              title: '',
-                              edition: '',
-                              publisher: '',
-                              year: '' as any,
-                            };
-                            updateField('textBooks', [...(course.textBooks || []), newBook]);
-                          }}
-                          className="inline-flex items-center space-x-2 px-5 py-2 rounded-lg bg-[#7B1113] hover:bg-[#5E0D0E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
-                        >
-                          <span>+</span><span>Add Text Book</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newBook: LearningResource = {
+                            type: 'TEXT',
+                            authors: '',
+                            title: '',
+                            edition: '',
+                            publisher: '',
+                            year: '' as any,
+                          };
+                          updateField('textBooks', [...(course.textBooks || []), newBook]);
+                        }}
+                        className="inline-flex items-center space-x-2 px-5 py-2 rounded-lg bg-[#7B1113] hover:bg-[#5E0D0E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      >
+                        <span>+</span><span>Add Text Book</span>
+                      </button>
                     </div>
 
                     {/* Reference Books */}

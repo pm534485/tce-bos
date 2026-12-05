@@ -1579,14 +1579,14 @@ export function validateLearningResources(
   const textList = textBooks || [];
   const refList = referenceBooks || [];
 
-  // Text books: strictly 1 to 2 Text Books required
-  if (textList.length < 1 || textList.length > 2) {
+  // Text books: at least 1 Text Book required
+  if (textList.length < 1) {
     results.push({
       id: 'B10_TEXTBOOK_COUNT',
       field: 'textBooks',
       severity: 'error',
-      message: `A course must list 1 to 2 Text Books (currently ${textList.length}).`,
-      fixHint: 'Ensure exactly 1 or 2 text books are specified.',
+      message: `A course must list at least 1 Text Book (currently ${textList.length}).`,
+      fixHint: 'Ensure at least 1 text book is specified.',
     });
   }
 
@@ -1990,8 +1990,8 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
     {
       id: 14,
       title: '1�2 Text Books listed with chapter references per module.',
-      passed: course.courseType === 'PRACTICAL' ? true : ((course.textBooks || []).length >= 1 && (course.textBooks || []).length <= 2),
-      reason: course.courseType === 'PRACTICAL' ? 'Not applicable for Laboratory courses.' : `Text books count: ${(course.textBooks || []).length} (required: 1-2).`,
+      passed: course.courseType === 'PRACTICAL' ? true : (course.textBooks || []).length >= 1,
+      reason: course.courseType === 'PRACTICAL' ? 'Not applicable for Laboratory courses.' : `Text books count: ${(course.textBooks || []).length} (required: at least 1).`,
     },
     {
       id: 15,

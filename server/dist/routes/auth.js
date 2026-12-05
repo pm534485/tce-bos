@@ -170,7 +170,7 @@ router.post('/login', async (req, res) => {
             return;
         }
         const normalized = email.trim().toLowerCase();
-        const isAdminUser = normalized === 'admin' || normalized === 'admin@tce.edu' || normalized === 'admin@syllabusforge.edu' || normalized.startsWith('admin');
+        const isAdminUser = normalized === 'admin@tce.edu';
         let user = await User.findOne({
             $or: [
                 { email: normalized },
@@ -185,7 +185,7 @@ router.post('/login', async (req, res) => {
             const passwordHash = await bcrypt.hash('Admin2026', salt);
             user = new User({
                 name: 'Academic Administrator',
-                email: normalized.includes('@') ? normalized : 'admin@tce.edu',
+                email: 'admin@tce.edu',
                 passwordHash,
                 role: 'ADMIN',
                 department: 'Curriculum Development Cell',

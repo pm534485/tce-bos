@@ -707,6 +707,14 @@ describe('B10: Learning Resources Validation', () => {
       referenceBooks: validRefs,
     });
     expect(exemptMissingBookReport.errors.some(e => e.id === 'B10_TEXTBOOK_COUNT')).toBe(true);
+
+    // More than 2 textbooks should be allowed
+    const threeBooks: LearningResource[] = [
+      { type: 'TEXT', authors: 'Author 1', title: 'Book 1', edition: '1st', publisher: 'Press A', year: 2023 },
+      { type: 'TEXT', authors: 'Author 2', title: 'Book 2', edition: '2nd', publisher: 'Press B', year: 2018 },
+      { type: 'TEXT', authors: 'Author 3', title: 'Book 3', edition: '3rd', publisher: 'Press C', year: 2012 },
+    ];
+    expect(validateLearningResources(threeBooks, validRefs, 2026).filter(r => r.severity === 'error')).toHaveLength(0);
   });
 
   it('should resolve category F and G to OEC even if legacy categoryAbbr was saved as BSC', async () => {

@@ -477,8 +477,7 @@ export const Dashboard: React.FC = () => {
                 </div>
 
                 {/* Card Footer Actions */}
-                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                  <span className="font-semibold text-slate-600">Semester {c.semester}</span>
+                <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-end text-xs text-slate-500">
                   <div className="flex items-center space-x-1.5">
                     {(() => {
                       const isLockedForEditing = c.status === 'FINALIZED' || (c.status === 'APPROVED' && user?.role !== 'ADMIN');
