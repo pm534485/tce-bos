@@ -103,7 +103,7 @@ export const Login: React.FC = () => {
   };
 
   // Admin credentials state
-  const [adminEmail, setAdminEmail] = useState('admin@tce.edu');
+  const [adminEmail, setAdminEmail] = useState('');
   const [adminPassword, setAdminPassword] = useState('');
   const [adminLoading, setAdminLoading] = useState(false);
 
@@ -550,7 +550,7 @@ export const Login: React.FC = () => {
                     type="email"
                     value={adminEmail}
                     onChange={e => setAdminEmail(e.target.value)}
-                    placeholder="admin@tce.edu"
+                    placeholder="Enter administrator email"
                     className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:bg-white focus:ring-2 focus:ring-[#7B1113] focus:border-transparent transition-all"
                     required
                   />
@@ -572,20 +572,6 @@ export const Login: React.FC = () => {
                     required
                   />
                 </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAdminEmail('admin@tce.edu');
-                    setAdminPassword('AdminPassword2026!');
-                  }}
-                  className="text-amber-700 hover:text-amber-800 underline font-semibold flex items-center space-x-1"
-                >
-                  <KeyRound className="w-3 h-3" />
-                  <span>Auto-fill default setup credentials</span>
-                </button>
               </div>
 
               <button
