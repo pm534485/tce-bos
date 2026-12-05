@@ -982,8 +982,8 @@ export function validateAssessmentPattern(
         }
       });
 
-      // Every CO must appear in at least one component (relaxed for Mechanical Engineering)
-      if (!isMechanical) {
+      // Every CO must appear in at least one component (relaxed for Mechanical Engineering & AMCS)
+      if (!isMechanical && !isAmcs) {
         cos.forEach(co => {
           if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
             results.push({
@@ -1043,8 +1043,8 @@ export function validateAssessmentPattern(
       }
     });
 
-    // For Mechanical Engineering, only column sums (= 100%) are constrained
-    if (!isMechanical) {
+    // For Mechanical Engineering and AMCS, only column sums (= 100%) are constrained
+    if (!isMechanical && !isAmcs) {
       // Every CO must appear in at least one component
       cos.forEach(co => {
         if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
@@ -1245,7 +1245,7 @@ export function validateAssessmentPattern(
       });
     }
 
-    if (!isMechanical) {
+    if (!isMechanical && !isAmcs) {
       // Every CO must appear in at least one component
       cos.forEach(co => {
         if (!coAppearance[co.coNo] || coAppearance[co.coNo] <= 0) {
@@ -1926,15 +1926,15 @@ export function evaluateTheoryChecklist(course: Course): Array<{ id: number; tit
       id: 10,
       title: 'Assessment Pattern: COs have 70% - 100% marks in same-level TPS, 0-30% lower-level questions.',
       passed: (() => {
-        if (isMechanicalCourse(course)) return true;
+        if (isMechanicalCourse(course) || isAmcsCourse(course)) return true;
         const cos = course.courseOutcomes || [];
         return cos.every(co => {
           if (!co.questionLevelSplit) return true; // advisory if empty
           return co.questionLevelSplit.ownLevelPercent >= 70 && co.questionLevelSplit.lowerLevelPercent <= 30;
         });
       })(),
-      reason: isMechanicalCourse(course)
-        ? 'Mechanical Engineering uses flexible assessment distribution (column totals = 100%).'
+      reason: (isMechanicalCourse(course) || isAmcsCourse(course))
+        ? 'Mechanical Engineering and AMCS use flexible assessment distribution (column totals = 100%).'
         : 'Question distribution adheres to TPS cognitive standards.',
     },
     {

@@ -5609,7 +5609,7 @@ export const CourseWizard: React.FC = () => {
                                 if (isAmcsCourse(course)) {
                                   return (
                                     <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
-                                      <strong>AMCS Assessment Rule:</strong> Each column total must add up to <strong>100%</strong>. Cognitive, Affective, and Psychomotor domain weightage constraints do not apply to AMCS courses.
+                                      <strong>AMCS Assessment Rule:</strong> Only each column total must add up to <strong>100%</strong>. You can freely distribute CO marks across columns or leave individual CO cells blank, and domain weightage constraints do not apply.
                                     </div>
                                   );
                                 }

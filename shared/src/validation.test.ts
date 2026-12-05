@@ -989,6 +989,13 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       ];
       const resMechTheory = validateAssessmentPattern('THEORY', mechCos, mechTheoryMatrix, 3, undefined, undefined, 3, 'C', true);
       expect(resMechTheory).toHaveLength(0);
+
+      // AMCS Theory & Practical also allow blank COs / flexible distribution as long as all columns sum to 100
+      const resAmcsTheory = validateAssessmentPattern('THEORY', mechCos, mechTheoryMatrix, 3, undefined, undefined, 3, 'C', false, true);
+      expect(resAmcsTheory).toHaveLength(0);
+
+      const resAmcsPrac = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, false, true);
+      expect(resAmcsPrac.filter(e => e.severity === 'error')).toHaveLength(0);
     });
 
     it('should restrict category options to the 8 AMCS Regulation 2026 categories only for AMCS courses', async () => {
