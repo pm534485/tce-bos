@@ -1006,6 +1006,14 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       expect(resAmcsPrac.filter(e => e.severity === 'error')).toHaveLength(0);
     });
 
+    it('should map Foundation Courses (code K) to FC for B.E./B.Tech. and PG courses', async () => {
+      const { resolveCategoryAbbr } = await import('./constants.js');
+      expect(resolveCategoryAbbr('K', 'ESC', { programmeCode: 'CS' })).toBe('FC');
+      expect(resolveCategoryAbbr('K', 'ESC', { programmeCode: 'CA' })).toBe('FC');
+      expect(resolveCategoryAbbr('E', 'ESC', { programmeCode: 'CS' })).toBe('ESC');
+      expect(validateLtpCredits('THEORY', 'FC', 3, 0, 0, 3)).toHaveLength(0);
+    });
+
     it('should restrict category options to the 8 AMCS Regulation 2026 categories only for AMCS courses', async () => {
       const {
         isAmcsCourse,

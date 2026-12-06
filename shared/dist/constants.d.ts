@@ -100,7 +100,7 @@ export declare function isMechanicalCourse(course?: {
     courseCode?: string;
 } | null): boolean;
 export declare function formatAssessmentNoteText(note?: string): string;
-export declare const CATEGORY_ABBREVIATIONS: readonly ["HSMC", "BSC", "ESC", "PCC", "PEC", "OEC", "EEC", "AC"];
+export declare const CATEGORY_ABBREVIATIONS: readonly ["HSMC", "BSC", "ESC", "FC", "PCC", "PEC", "OEC", "EEC", "AC"];
 export type CategoryAbbreviation = typeof CATEGORY_ABBREVIATIONS[number];
 export interface CategoryOption {
     abbr: CategoryAbbreviation;

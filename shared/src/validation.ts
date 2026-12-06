@@ -292,7 +292,7 @@ export function validateLtpCredits(
       field: 'categoryAbbr',
       severity: 'error',
       message: `Invalid category abbreviation "${categoryAbbr}". Must be one of: ${CATEGORY_ABBREVIATIONS.join(', ')}.`,
-      fixHint: 'Select a standard category abbreviation (HSMC, BSC, ESC, PCC, PEC, OEC, EEC, AC).',
+      fixHint: 'Select a standard category abbreviation (HSMC, BSC, ESC, FC, PCC, PEC, OEC, EEC, AC).',
     });
   }
 

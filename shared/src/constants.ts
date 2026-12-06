@@ -433,7 +433,7 @@ export const CATEGORY_CODES: CategoryCode[] = [
   { code: 'R', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'G', name: 'Interdisciplinary / Open Electives', defaultAbbr: 'OEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'F', name: 'Basic Science / Foreign Language Electives', defaultAbbr: 'OEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
-  { code: 'K', name: 'Foundation Courses', defaultAbbr: 'ESC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+  { code: 'K', name: 'Foundation Courses', defaultAbbr: 'FC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: '1', name: 'Industry-Supported Course', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: '2', name: 'Industry-Supported Course', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'A', name: 'Audit Courses', defaultAbbr: 'AC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
@@ -458,7 +458,7 @@ export const COURSE_CATEGORIES_TABLE_3: CourseCategoryTable3[] = [
   { name: 'Programme Elective Courses', codes: ['P', 'Q', 'R'], defaultAbbr: 'PEC' },
   { name: 'Interdisciplinary / Open Electives', codes: ['G'], defaultAbbr: 'OEC' },
   { name: 'Basic Science / Foreign Language Electives', codes: ['F'], defaultAbbr: 'OEC' },
-  { name: 'Foundation Courses', codes: ['K'], defaultAbbr: 'ESC' },
+  { name: 'Foundation Courses', codes: ['K'], defaultAbbr: 'FC' },
   { name: 'Industry-Supported Course', codes: ['1', '2'], defaultAbbr: 'PEC' },
   { name: 'Value-Added Course', codes: ['V'], defaultAbbr: 'AC' },
   { name: 'Audit Courses', codes: ['A'], defaultAbbr: 'AC' },
@@ -471,7 +471,7 @@ export const AMCS_CATEGORY_CODES: CategoryCode[] = [
   { code: 'C', name: 'Professional Core Courses (Theory)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'D', name: 'Professional Core Courses (Theory)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'E', name: 'Professional Core Courses (Lab)', defaultAbbr: 'PCC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
-  { code: 'K', name: 'Foundation Courses', defaultAbbr: 'ESC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
+  { code: 'K', name: 'Foundation Courses', defaultAbbr: 'FC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'L', name: 'Employability Enhancement Courses', defaultAbbr: 'EEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'P', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
   { code: 'Q', name: 'Programme Elective Courses', defaultAbbr: 'PEC', allowedTypes: ['THEORY', 'PRACTICAL', 'TCP', 'BAJAJ'] },
@@ -485,7 +485,7 @@ export const AMCS_CATEGORY_CODES: CategoryCode[] = [
 export const AMCS_CATEGORIES_TABLE_3: CourseCategoryTable3[] = [
   { name: 'Professional Core Courses (Theory)', codes: ['C', 'D'], defaultAbbr: 'PCC' },
   { name: 'Professional Core Courses (Lab)', codes: ['E'], defaultAbbr: 'PCC' },
-  { name: 'Foundation Courses', codes: ['K'], defaultAbbr: 'ESC' },
+  { name: 'Foundation Courses', codes: ['K'], defaultAbbr: 'FC' },
   { name: 'Employability Enhancement Courses', codes: ['L'], defaultAbbr: 'EEC' },
   { name: 'Programme Elective Courses', codes: ['P', 'Q', 'R'], defaultAbbr: 'PEC' },
   { name: 'Value-Added Course', codes: ['V'], defaultAbbr: 'AC' },
@@ -573,6 +573,7 @@ export const CATEGORY_ABBREVIATIONS = [
   'HSMC', // Humanities and Social Sciences including Management Courses
   'BSC',  // Basic Science Courses
   'ESC',  // Engineering Science Courses
+  'FC',   // Foundation Courses
   'PCC',  // Program Core Courses
   'PEC',  // Program Elective Courses
   'OEC',  // Open Elective Courses
@@ -597,6 +598,7 @@ export const CATEGORY_OPTIONS: CategoryOption[] = [
   { abbr: 'HSMC', name: 'Humanities, Social Sciences & Management', fullName: 'HSMC � Humanities & Management' },
   { abbr: 'OEC', name: 'Open Elective Courses', fullName: 'OEC � Open Elective Courses' },
   { abbr: 'AC', name: 'Audit Courses', fullName: 'AC � Audit Courses' },
+  { abbr: 'FC', name: 'Foundation Courses', fullName: 'FC – Foundation Courses' },
 ];
 
 export const TPS_VERBS: Record<number, string[]> = {
