@@ -48,6 +48,7 @@ export const PROGRAMME_CODES: ProgrammeCode[] = [
 ];
 
 export const DEPARTMENT_OPTIONS = [
+  'Architecture',
   'Civil Engineering',
   'Chemistry',
   'Computer Science and Engineering',
@@ -1047,6 +1048,7 @@ export const BOS_DEPARTMENTS: string[] = [
   'Computer Applications',
   'Computer Science and Business Systems',
   'Fashion Technology',
+  'Architecture',
   'Mathematics',
   'Physics',
   'Chemistry',
@@ -1054,25 +1056,31 @@ export const BOS_DEPARTMENTS: string[] = [
 ];
 
 export const DEFAULT_BOS_COORDINATORS_BY_DEPT: Record<string, string[]> = {
-  'Civil Engineering': [],
-  'Computer Science and Engineering': ['shalinie@tce.edu'],
-  'Artificial Intelligence and Machine Learning': [],
+  'Civil Engineering': ['sanjaykumar@tce.edu'],
+  'Computer Science and Engineering': ['shalinie@tce.edu', 'bscse@tce.edu'],
+  'Artificial Intelligence and Machine Learning': ['sjacse@tce.edu'],
   'Electronics and Communication Engineering': [
     'naveenmegaa@tce.edu',
     'venthiru@tce.edu',
     'pgsvels@tce.edu',
     'javece@tce.edu',
   ],
-  'Electrical and Electronics Engineering': [],
+  'Electrical and Electronics Engineering': [
+    'sbeee@tce.edu',
+    'ashokudt@tce.edu',
+    'gsivasankar@tce.edu',
+    'ljseee@tce.edu',
+  ],
   'Mechanical Engineering': ['pmmech@tce.edu', 'govardhanans@tce.edu'],
-  'Information Technology': ['cdcse@tce.edu', 'spmit@tce.edu'],
+  'Information Technology': ['cdcse@tce.edu', 'spmit@tce.edu', 'krplit@tce.edu'],
   'Mechatronics': ['mrimect@tce.edu', 'psmeee@tce.edu'],
   'Applied Mathematics and Computational Science (AMCS)': ['anithad@tce.edu'],
   'Computer Applications': ['pccse@tce.edu', 'svlcse@tce.edu', 'srmca@tce.edu'],
-  'Computer Science and Business Systems': ['mkkdit@tce.edu'],
+  'Computer Science and Business Systems': ['mkkdit@tce.edu', 'psica@tce.edu'],
   'Fashion Technology': [],
+  'Architecture': ['svlarch@tce.edu'],
   'Mathematics': ['anithavalli@tce.edu', 'pkamat@tce.edu'],
-  'Physics': [],
-  'Chemistry': [],
-  'English': [],
+  'Physics': ['akphy@tce.edu', 'skphy@tce.edu'],
+  'Chemistry': ['mvchem@tce.edu'],
+  'English': ['nbaeng@tce.edu'],
 };

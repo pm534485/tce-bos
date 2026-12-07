@@ -2,6 +2,8 @@ import { BOS_DEPARTMENTS, DEFAULT_BOS_COORDINATORS_BY_DEPT } from '@syllabusforg
 import { ConfigSettingsModel } from '../models/MasterData.js';
 import { User } from '../models/User.js';
 const CONFIG_KEY = 'bosCoordinatorsByDept';
+const SEED_VERSION_KEY = 'bosCoordinatorsSeedVersion';
+const CURRENT_SEED_VERSION = 2;
 export function normalizeBosCoordinatorsMap(raw) {
     const result = {};
     const source = (raw && typeof raw === 'object') ? raw : {};
@@ -34,7 +36,11 @@ export function findCoordinatorDepartment(email, coordinatorsByDept) {
     return null;
 }
 export async function getBosCoordinatorsByDept() {
-    const doc = await ConfigSettingsModel.findOne({ key: CONFIG_KEY });
+    const [doc, versionDoc] = await Promise.all([
+        ConfigSettingsModel.findOne({ key: CONFIG_KEY }),
+        ConfigSettingsModel.findOne({ key: SEED_VERSION_KEY }),
+    ]);
+    const currentVersion = versionDoc?.value ? Number(versionDoc.value) : 0;
     if (!doc || !doc.value || typeof doc.value !== 'object') {
         const seeded = normalizeBosCoordinatorsMap(DEFAULT_BOS_COORDINATORS_BY_DEPT);
         await ConfigSettingsModel.findOneAndUpdate({ key: CONFIG_KEY }, {
@@ -42,7 +48,23 @@ export async function getBosCoordinatorsByDept() {
             value: seeded,
             description: 'Department-wise authorized BOS Coordinator and HoD email IDs',
         }, { upsert: true, new: true });
+        await ConfigSettingsModel.findOneAndUpdate({ key: SEED_VERSION_KEY }, { key: SEED_VERSION_KEY, value: CURRENT_SEED_VERSION, description: 'BOS coordinator seed version' }, { upsert: true, new: true });
         return seeded;
+    }
+    if (currentVersion < CURRENT_SEED_VERSION) {
+        const existing = normalizeBosCoordinatorsMap(doc.value);
+        const defaults = normalizeBosCoordinatorsMap(DEFAULT_BOS_COORDINATORS_BY_DEPT);
+        const merged = {};
+        for (const dept of BOS_DEPARTMENTS) {
+            merged[dept] = Array.from(new Set([...(existing[dept] || []), ...(defaults[dept] || [])]));
+        }
+        await ConfigSettingsModel.findOneAndUpdate({ key: CONFIG_KEY }, {
+            key: CONFIG_KEY,
+            value: merged,
+            description: 'Department-wise authorized BOS Coordinator and HoD email IDs',
+        }, { upsert: true, new: true });
+        await ConfigSettingsModel.findOneAndUpdate({ key: SEED_VERSION_KEY }, { key: SEED_VERSION_KEY, value: CURRENT_SEED_VERSION, description: 'BOS coordinator seed version' }, { upsert: true, new: true });
+        return merged;
     }
     return normalizeBosCoordinatorsMap(doc.value);
 }
