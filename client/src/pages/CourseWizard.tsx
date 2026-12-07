@@ -31,6 +31,7 @@ import {
   resolveCategoryAbbr,
   isMechanicalCourse,
   isAmcsCourse,
+  isItBasedCourse,
   formatAssessmentNoteText,
   splitSubtopics,
   TPS_VERBS,
@@ -1504,7 +1505,7 @@ const CoDomainPicker: React.FC<CoDomainPickerProps> = ({ courseOutcomes, onAdd, 
                 <div className="space-y-1 pr-4">
                   <h3 className={`font-bold text-sm tracking-wide ${col.modalHeaderTitle}`}>{tableTitle[openDomain]}</h3>
                   <p className={`text-xs ${col.modalHeaderSubtitle} opacity-95 leading-relaxed`}>
-                    {isAmcs ? 'Optional general CO templates (no Cognitive / Affective / Psychomotor domain constraint applies to AMCS).' : domainGuidance[openDomain]}
+                    {isAmcs ? 'Optional general CO templates (no Cognitive / Affective / Psychomotor domain constraint applies).' : domainGuidance[openDomain]}
                   </p>
                   <p className={`text-[11px] font-semibold text-white/90`}>
                     Currently selected: {currentDomainCount}{isAmcs ? '' : ' (minimum 2 required)'}
@@ -4452,7 +4453,7 @@ export const CourseWizard: React.FC = () => {
                       <CoDomainPicker
                         courseOutcomes={course.courseOutcomes || []}
                         onAdd={(newCo) => updateField('courseOutcomes', [...(course.courseOutcomes || []), newCo])}
-                        isAmcs={isAmcsCourse(course)}
+                        isAmcs={isItBasedCourse(course)}
                       />
                     )}
 
@@ -5621,6 +5622,14 @@ export const CourseWizard: React.FC = () => {
                                   return (
                                     <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
                                       <strong>AMCS Assessment Rule:</strong> Only each column total must add up to <strong>100%</strong>. You can freely distribute CO marks across columns or leave individual CO cells blank, and domain weightage constraints do not apply.
+                                    </div>
+                                  );
+                                }
+
+                                if (isItBasedCourse(course)) {
+                                  return (
+                                    <div className="mt-2.5 p-3 rounded-lg border border-sky-200 bg-sky-50/70 text-xs text-sky-900">
+                                      <strong>Assessment Rule:</strong> Each column total must add up to <strong>100%</strong>. Cognitive, Affective, and Psychomotor domain weightage constraints (60% / 20% / 20%) do not apply.
                                     </div>
                                   );
                                 }

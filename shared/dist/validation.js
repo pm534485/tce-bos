@@ -1,5 +1,5 @@
 // Institutional Validation Engine for SyllabusForge (Regulation 2026)
-import { PROGRAMME_CODES, CATEGORY_ABBREVIATIONS, getCategoryCodesForCourse, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, isAmcsCourse, } from './constants.js';
+import { PROGRAMME_CODES, CATEGORY_ABBREVIATIONS, getCategoryCodesForCourse, TPS_VERBS, PERFORMANCE_INDICATORS, DEFAULT_CONFIG_SETTINGS, isPgCourse, resolveCategoryAbbr, isMechanicalCourse, isAmcsCourse, isItBasedCourse, } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 // Helper: Word count for string
 export function countWords(text) {
@@ -678,8 +678,8 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
                 });
             }
         });
-        // Domain distribution guidance for practical courses with 6+ COs (not enforced for AMCS)
-        if (cos.length >= 6 && !isAmcsCourse({ department, programmeCode })) {
+        // Domain distribution guidance for practical courses with 6+ COs (not enforced for IT-based departments)
+        if (cos.length >= 6 && !isItBasedCourse({ department, programmeCode })) {
             if (cogCount < 2 || cogCount > 4) {
                 results.push({
                     id: 'B5_LAB_COG_RANGE',
@@ -737,7 +737,7 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
     return results;
 }
 // B6: Assessment Pattern Validation
-export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3, componentWeights = DEFAULT_CONFIG_SETTINGS.assessmentComponentWeights, bajajPattern, credits, categoryLetter, isMechanical = false, isAmcs = false) {
+export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3, componentWeights = DEFAULT_CONFIG_SETTINGS.assessmentComponentWeights, bajajPattern, credits, categoryLetter, isMechanical = false, isAmcs = false, isItBased = false) {
     const results = [];
     if (courseType === 'BAJAJ') {
         if (!bajajPattern || !bajajPattern.rows || bajajPattern.rows.length === 0) {
@@ -1034,8 +1034,8 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
                 });
             }
         });
-        // For Mechanical Engineering and AMCS Practical courses, Cognitive/Affective/Psychomotor weightage constraints do not apply
-        if (!isMechanical && !isAmcs) {
+        // For Mechanical Engineering and IT-based departments (CSE, IT, AMCS, MCA, AIML, CSBS), Cognitive/Affective/Psychomotor weightage constraints do not apply
+        if (!isMechanical && !isAmcs && !isItBased) {
             // Domain weightage validation for Practical Course assessment components:
             // 60% Cognitive, 20% Affective, 20% Psychomotor
             const compWeights = [
@@ -1827,7 +1827,7 @@ export function validateCourse(course, existingProgrammeCodes = [], tolerance = 
     // B5: Course Outcomes
     allResults.push(...validateCourseOutcomes(course.courseOutcomes, course.courseType, allowTps1, course.credits, course.department, course.programmeCode));
     // B6: Assessment Pattern
-    allResults.push(...validateAssessmentPattern(course.courseType, course.courseOutcomes || [], course.assessmentMatrix || [], tolerance, componentWeights, course.bajajAssessmentPattern, course.credits, course.categoryLetter, isMechanicalCourse(course), isAmcsCourse(course)));
+    allResults.push(...validateAssessmentPattern(course.courseType, course.courseOutcomes || [], course.assessmentMatrix || [], tolerance, componentWeights, course.bajajAssessmentPattern, course.credits, course.categoryLetter, isMechanicalCourse(course), isAmcsCourse(course), isItBasedCourse(course)));
     // B7: Syllabus Modules (Theory / TCP, and optional for Practical/Bajaj if modules provided)
     if (course.courseType === 'THEORY' || course.courseType === 'TCP') {
         allResults.push(...validateSyllabusModules(course.modules, course.courseOutcomes || []));

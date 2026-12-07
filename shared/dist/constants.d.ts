@@ -73,6 +73,11 @@ export declare function isAmcsCourse(course?: {
     programmeCode?: string;
     courseCode?: string;
 } | null): boolean;
+export declare function isItBasedCourse(course?: {
+    department?: string;
+    programmeCode?: string;
+    courseCode?: string;
+} | null): boolean;
 export declare function getCategoriesTableForCourse(course?: {
     department?: string;
     programmeCode?: string;

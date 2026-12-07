@@ -506,6 +506,30 @@ export function isAmcsCourse(course?: { department?: string; programmeCode?: str
   return false;
 }
 
+const IT_BASED_PROGRAMME_CODES = new Set(['CS', 'PD', 'IT', 'DS', 'CA', 'AM', 'CB']);
+
+export function isItBasedCourse(course?: { department?: string; programmeCode?: string; courseCode?: string } | null): boolean {
+  if (!course) return false;
+  if (isAmcsCourse(course)) return true;
+  const dept = (course.department || '').trim().toLowerCase();
+  if (
+    dept.includes('computer science') ||
+    dept.includes('information technology') ||
+    dept.includes('computer applications') ||
+    dept.includes('mca') ||
+    dept.includes('artificial intelligence') ||
+    dept.includes('aiml') ||
+    dept.includes('csbs')
+  ) {
+    return true;
+  }
+  const prog = (course.programmeCode || '').trim().toUpperCase();
+  if (IT_BASED_PROGRAMME_CODES.has(prog)) return true;
+  const code = (course.courseCode || '').trim().toUpperCase();
+  if (code.length >= 4 && IT_BASED_PROGRAMME_CODES.has(code.substring(2, 4))) return true;
+  return false;
+}
+
 export function getCategoriesTableForCourse(course?: { department?: string; programmeCode?: string; courseCode?: string } | null): CourseCategoryTable3[] {
   return isAmcsCourse(course) ? AMCS_CATEGORIES_TABLE_3 : COURSE_CATEGORIES_TABLE_3;
 }

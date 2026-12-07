@@ -1004,6 +1004,19 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
 
       const resAmcsPrac = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, false, true);
       expect(resAmcsPrac.filter(e => e.severity === 'error')).toHaveLength(0);
+
+      // IT-based departments (CSE, IT, MCA, AIML, CSBS, AMCS) also omit 60/20/20 domain weightage constraints
+      const resItBasedPrac = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, false, false, true);
+      expect(resItBasedPrac.filter(e => e.severity === 'error')).toHaveLength(0);
+
+      const { isItBasedCourse } = await import('./constants.js');
+      expect(isItBasedCourse({ department: 'Computer Science and Engineering', programmeCode: 'CS' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Information Technology', programmeCode: 'IT' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Computer Applications', programmeCode: 'CA' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Applied Mathematics and Computational Science (AMCS)', programmeCode: 'DS' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Artificial Intelligence and Machine Learning', programmeCode: 'AM' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Computer Science and Business Systems', programmeCode: 'CB' })).toBe(true);
+      expect(isItBasedCourse({ department: 'Electronics and Communication Engineering', programmeCode: 'EC' })).toBe(false);
     });
 
     it('should map Foundation Courses (code K) to FC for B.E./B.Tech. and PG courses', async () => {
@@ -1134,15 +1147,21 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
         { coNo: 'CO6', statement: 'Design data pipelines.', tpsLevel: 6, domain: 'Cognitive', pi: '1.1.1', sdgNo: 'NC', sdgLevel: 0 },
       ];
 
-      // Non-AMCS gets domain distribution warnings
-      const cseCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Computer Science and Engineering', 'CS');
-      expect(cseCoRes.some(e => e.id === 'B5_LAB_COG_RANGE')).toBe(true);
-      expect(cseCoRes.some(e => e.id === 'B5_LAB_AFF_RANGE')).toBe(true);
-      expect(cseCoRes.some(e => e.id === 'B5_LAB_PSY_RANGE')).toBe(true);
+      // Non-IT/non-Mechanical gets domain distribution warnings
+      const eceCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Electronics and Communication Engineering', 'EC');
+      expect(eceCoRes.some(e => e.id === 'B5_LAB_COG_RANGE')).toBe(true);
+      expect(eceCoRes.some(e => e.id === 'B5_LAB_AFF_RANGE')).toBe(true);
+      expect(eceCoRes.some(e => e.id === 'B5_LAB_PSY_RANGE')).toBe(true);
 
-      // AMCS skips domain distribution warnings
+      // IT-based departments (AMCS, CSE, IT, MCA, AIML, CSBS) skip domain distribution warnings
       const amcsCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Applied Mathematics and Computational Science (AMCS)', 'DS');
       expect(amcsCoRes.some(e => e.id === 'B5_LAB_COG_RANGE' || e.id === 'B5_LAB_AFF_RANGE' || e.id === 'B5_LAB_PSY_RANGE')).toBe(false);
+      const cseCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Computer Science and Engineering', 'CS');
+      expect(cseCoRes.some(e => e.id === 'B5_LAB_COG_RANGE' || e.id === 'B5_LAB_AFF_RANGE' || e.id === 'B5_LAB_PSY_RANGE')).toBe(false);
+      const itCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Information Technology', 'IT');
+      expect(itCoRes.some(e => e.id === 'B5_LAB_COG_RANGE' || e.id === 'B5_LAB_AFF_RANGE' || e.id === 'B5_LAB_PSY_RANGE')).toBe(false);
+      const mcaCoRes = validateCourseOutcomes(allCogCos, 'PRACTICAL', false, 2, 'Computer Applications', 'CA');
+      expect(mcaCoRes.some(e => e.id === 'B5_LAB_COG_RANGE' || e.id === 'B5_LAB_AFF_RANGE' || e.id === 'B5_LAB_PSY_RANGE')).toBe(false);
 
       // Matrix totaling 100% per column with 100% Cognitive / 0% Affective / 0% Psychomotor
       const matrixAllCog = [

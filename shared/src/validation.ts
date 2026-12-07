@@ -14,6 +14,7 @@ import {
   resolveCategoryAbbr,
   isMechanicalCourse,
   isAmcsCourse,
+  isItBasedCourse,
 } from './constants.js';
 import { getDepartmentPerformanceIndicators } from './departmentPerformanceIndicators.js';
 
@@ -790,8 +791,8 @@ export function validateCourseOutcomes(
       }
     });
 
-    // Domain distribution guidance for practical courses with 6+ COs (not enforced for AMCS)
-    if (cos.length >= 6 && !isAmcsCourse({ department, programmeCode })) {
+    // Domain distribution guidance for practical courses with 6+ COs (not enforced for IT-based departments)
+    if (cos.length >= 6 && !isItBasedCourse({ department, programmeCode })) {
       if (cogCount < 2 || cogCount > 4) {
         results.push({
           id: 'B5_LAB_COG_RANGE',
@@ -865,7 +866,8 @@ export function validateAssessmentPattern(
   credits?: number | string,
   categoryLetter?: string,
   isMechanical = false,
-  isAmcs = false
+  isAmcs = false,
+  isItBased = false
 ): ValidationRuleResult[] {
   const results: ValidationRuleResult[] = [];
 
@@ -1204,8 +1206,8 @@ export function validateAssessmentPattern(
       }
     });
 
-    // For Mechanical Engineering and AMCS Practical courses, Cognitive/Affective/Psychomotor weightage constraints do not apply
-    if (!isMechanical && !isAmcs) {
+    // For Mechanical Engineering and IT-based departments (CSE, IT, AMCS, MCA, AIML, CSBS), Cognitive/Affective/Psychomotor weightage constraints do not apply
+    if (!isMechanical && !isAmcs && !isItBased) {
       // Domain weightage validation for Practical Course assessment components:
       // 60% Cognitive, 20% Affective, 20% Psychomotor
       const compWeights: Array<{ col: keyof typeof colTotals; label: string }> = [
@@ -2108,7 +2110,8 @@ export function validateCourse(
     course.credits,
     course.categoryLetter,
     isMechanicalCourse(course),
-    isAmcsCourse(course)
+    isAmcsCourse(course),
+    isItBasedCourse(course)
   ));
 
   // B7: Syllabus Modules (Theory / TCP, and optional for Practical/Bajaj if modules provided)
