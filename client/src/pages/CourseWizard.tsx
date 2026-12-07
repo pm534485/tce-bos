@@ -3941,12 +3941,27 @@ export const CourseWizard: React.FC = () => {
                           }`}>Sequence</span>
                         </div>
 
-                        {/* 7. V: Version — Slate Theme */}
+                        {/* 7. V: Version — Slate Theme (editable for Admin) */}
                         <div className="p-2 rounded-xl border-2 border-slate-300 bg-slate-100 flex flex-col justify-between min-w-[62px] h-[74px] shadow-2xs">
                           <div className="w-full flex-1 flex items-center justify-center">
-                            <span className="w-full text-center font-black text-lg text-slate-900 select-none">
-                              {course.version !== undefined && course.version !== null && course.version !== ('' as any) ? course.version : '0'}
-                            </span>
+                            {user?.role === 'ADMIN' ? (
+                              <select
+                                value={course.version !== undefined && course.version !== null && course.version !== ('' as any) ? String(course.version) : '0'}
+                                onChange={e => updateField('version', parseInt(e.target.value, 10))}
+                                className="w-full text-center font-black text-lg text-slate-900 bg-transparent border-0 focus:ring-0 rounded cursor-pointer p-0"
+                                title="Version (Admin editable)"
+                              >
+                                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(v => (
+                                  <option key={v} value={String(v)}>
+                                    {v}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span className="w-full text-center font-black text-lg text-slate-900 select-none">
+                                {course.version !== undefined && course.version !== null && course.version !== ('' as any) ? course.version : '0'}
+                              </span>
+                            )}
                           </div>
                           <span className="text-[10px] text-slate-700 font-bold block tracking-wide">Version</span>
                         </div>
