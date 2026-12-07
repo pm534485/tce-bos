@@ -458,7 +458,7 @@ export function resolveCategoryAbbr(categoryLetter, currentAbbr, course) {
  * When preserveHyphenatedWords is true (AMCS department), bare hyphens inside words like
  * "Z-Transforms" are preserved while space-separated dashes ("Topic A - Topic B") still split.
  */
-export function splitSubtopics(raw, preserveHyphenatedWords = false) {
+export function splitSubtopics(raw, preserveHyphenatedWords = true) {
     if (!raw)
         return [];
     const parts = Array.isArray(raw) ? raw : [raw];

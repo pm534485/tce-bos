@@ -1212,7 +1212,10 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
         'Properties',
       ]);
 
-      // Non-AMCS keeps existing dash splitting behavior
+      // Default preserves bare hyphens inside words ("co-ordinate", "Z-Transforms") for all departments
+      expect(splitSubtopics('co-ordinate, Real-Time')).toEqual(['co-ordinate', 'Real-Time']);
+
+      // Explicit false keeps legacy dash splitting behavior
       expect(splitSubtopics('Z-Transforms', false)).toEqual(['Z', 'Transforms']);
     });
   });

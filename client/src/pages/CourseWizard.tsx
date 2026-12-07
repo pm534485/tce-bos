@@ -6183,7 +6183,7 @@ export const CourseWizard: React.FC = () => {
                                   setCourse(prev => ({
                                     ...prev,
                                     modules: renumbered,
-                                    lectureScheduleItems: syncModulesToSchedule(renumbered, renumberedSchedule, prev.courseOutcomes || [], isAmcsCourse(prev))
+                                    lectureScheduleItems: syncModulesToSchedule(renumbered, renumberedSchedule, prev.courseOutcomes || [], true)
                                   }));
                                 }}
                                 className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors"
@@ -6211,11 +6211,42 @@ export const CourseWizard: React.FC = () => {
                             </div>
 
                             <div>
-                              <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                                Topics
-                              </label>
-                              <input
-                                type="text"
+                              <div className="flex items-center justify-between mb-1">
+                                <label className="block text-[11px] font-bold text-slate-600">
+                                  Topics
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const el = document.getElementById(`module-topics-${idx}`) as HTMLTextAreaElement | null;
+                                    const currentVal = subtopicsDraft[idx] !== undefined
+                                      ? subtopicsDraft[idx]
+                                      : (mod.subtopics || []).join('\n');
+                                    const start = el ? el.selectionStart : currentVal.length;
+                                    const end = el ? el.selectionEnd : currentVal.length;
+                                    const nextVal = currentVal.slice(0, start) + '\n' + currentVal.slice(end);
+                                    setSubtopicsDraft(prev => ({ ...prev, [idx]: nextVal }));
+                                    const list = splitSubtopics(nextVal);
+                                    const updated = [...(course.modules || [])];
+                                    updated[idx] = { ...updated[idx], subtopics: list };
+                                    updateField('modules', updated);
+                                    requestAnimationFrame(() => {
+                                      if (el) {
+                                        el.focus();
+                                        el.setSelectionRange(start + 1, start + 1);
+                                      }
+                                    });
+                                  }}
+                                  className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-800 border border-slate-300 text-[10px] font-bold transition-colors cursor-pointer"
+                                  title="Insert a new line and move cursor to the next line"
+                                >
+                                  <span>↵</span>
+                                  <span>New Line</span>
+                                </button>
+                              </div>
+                              <textarea
+                                id={`module-topics-${idx}`}
+                                rows={3}
                                 value={
                                   subtopicsDraft[idx] !== undefined
                                     ? subtopicsDraft[idx]
@@ -6224,7 +6255,7 @@ export const CourseWizard: React.FC = () => {
                                 onChange={e => {
                                   const raw = e.target.value;
                                   setSubtopicsDraft(prev => ({ ...prev, [idx]: raw }));
-                                  const list = splitSubtopics(raw, isAmcsCourse(course));
+                                  const list = splitSubtopics(raw);
                                   const updated = [...(course.modules || [])];
                                   updated[idx] = { ...updated[idx], subtopics: list };
                                   updateField('modules', updated);
@@ -6236,8 +6267,8 @@ export const CourseWizard: React.FC = () => {
                                     return next;
                                   });
                                 }}
-                                placeholder="Topics (comma, dash or newline separated)"
-                                className="w-full p-2 border border-slate-300 rounded-lg text-xs"
+                                placeholder="Topics (comma, semicolon, or new line separated; hyphenated words like co-ordinate are preserved)"
+                                className="w-full p-2 border border-slate-300 rounded-lg text-xs resize-y"
                               />
                             </div>
                           </div>
@@ -6289,7 +6320,7 @@ export const CourseWizard: React.FC = () => {
                                 });
 
                                 const rawSubtopics = subtopicsDraft[mIdx] !== undefined ? subtopicsDraft[mIdx] : (mod.subtopics || []);
-                                const parsedSubtopics = splitSubtopics(rawSubtopics, isAmcsCourse(course));
+                                const parsedSubtopics = splitSubtopics(rawSubtopics);
 
                                 if (JSON.stringify(parsedSubtopics) !== JSON.stringify(mod.subtopics)) {
                                   updatedModules[mIdx] = { ...updatedModules[mIdx], subtopics: parsedSubtopics };
