@@ -4,7 +4,7 @@ import { User } from '../models/User.js';
 
 const CONFIG_KEY = 'bosCoordinatorsByDept';
 const SEED_VERSION_KEY = 'bosCoordinatorsSeedVersion';
-const CURRENT_SEED_VERSION = 2;
+const CURRENT_SEED_VERSION = 3;
 
 export function normalizeBosCoordinatorsMap(raw?: unknown): Record<string, string[]> {
   const result: Record<string, string[]> = {};

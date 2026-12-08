@@ -913,6 +913,7 @@ export const DEFAULT_BOS_COORDINATORS_BY_DEPT = {
         'venthiru@tce.edu',
         'pgsvels@tce.edu',
         'javece@tce.edu',
+        'jdaece@tce.edu',
     ],
     'Electrical and Electronics Engineering': [
         'sbeee@tce.edu',
