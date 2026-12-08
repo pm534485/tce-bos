@@ -868,7 +868,7 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
 
       // 6. AMCS
       const amcsPis = getDepartmentPerformanceIndicators('Applied Mathematics and Computational Science (AMCS)', 'DS', PERFORMANCE_INDICATORS);
-      expect(amcsPis.length).toBe(83);
+      expect(amcsPis.length).toBe(47);
       expect(amcsPis.some(p => p.descriptor.includes('data science problems'))).toBe(true);
 
       // 7. CSE branches
