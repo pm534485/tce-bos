@@ -1009,6 +1009,14 @@ describe('B13: 17-Point Theory Compliance Checklist Auto-Evaluation', () => {
       const resItBasedPrac = validateAssessmentPattern('PRACTICAL', mechCos, mechPracticalMatrix, 3, undefined, undefined, undefined, undefined, false, false, true);
       expect(resItBasedPrac.filter(e => e.severity === 'error')).toHaveLength(0);
 
+      // Orphaned CO rows in assessmentMatrix (from deleted COs) must not inflate column totals
+      const matrixWithOrphan = [
+        ...mechPracticalMatrix,
+        { coNo: 'CO99', practicalCa: 10, practicalModel: 0, terminalExam: 0 },
+      ];
+      const resWithOrphan = validateAssessmentPattern('PRACTICAL', mechCos, matrixWithOrphan, 3, undefined, undefined, undefined, undefined, false, false, true);
+      expect(resWithOrphan.filter(e => e.severity === 'error')).toHaveLength(0);
+
       const { isItBasedCourse } = await import('./constants.js');
       expect(isItBasedCourse({ department: 'Computer Science and Engineering', programmeCode: 'CS' })).toBe(true);
       expect(isItBasedCourse({ department: 'Information Technology', programmeCode: 'IT' })).toBe(true);

@@ -5489,7 +5489,8 @@ export const CourseWizard: React.FC = () => {
                                             [col]: numVal,
                                           });
                                         }
-                                        updateField('assessmentMatrix', matrix);
+                                        const activeCoNos = new Set((course.courseOutcomes || []).map(c => c.coNo));
+                                        updateField('assessmentMatrix', matrix.filter(r => activeCoNos.has(r.coNo)));
                                       };
 
                                       return (

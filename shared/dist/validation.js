@@ -807,6 +807,11 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
         });
         return results;
     }
+    // Ignore orphaned assessment rows belonging to deleted/removed COs
+    const activeCoSet = new Set((cos || []).map(c => c.coNo));
+    const activeMatrix = activeCoSet.size > 0
+        ? matrix.filter(row => activeCoSet.has(row.coNo))
+        : matrix;
     if (courseType === 'THEORY') {
         const isOneCredit = Number(credits) === 1 || categoryLetter === '1';
         // 1-Credit Industry Supported Course: Exactly 1 CAT and 1 Terminal Examination
@@ -816,7 +821,7 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
                 terminalExam: 0,
             };
             const coAppearance = {};
-            matrix.forEach(row => {
+            activeMatrix.forEach(row => {
                 colTotals.cat1 += Number(row.cat1) || 0;
                 colTotals.terminalExam += Number(row.terminalExam) || 0;
                 const totalMarksForCo = (row.cat1 || 0) + (row.terminalExam || 0);
@@ -863,7 +868,7 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
             terminalExam: 0,
         };
         const coAppearance = {};
-        matrix.forEach(row => {
+        activeMatrix.forEach(row => {
             colTotals.cat1 += Number(row.cat1) || 0;
             colTotals.assignment1 += Number(row.assignment1) || 0;
             colTotals.cat2 += Number(row.cat2) || 0;
@@ -908,7 +913,7 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
             // CO Overall Share check vs Weightage
             // Overall share = sum over components (cell% * component weight / 100)
             const totalCompWeight = componentWeights.cat1 + componentWeights.assignment1 + componentWeights.cat2 + componentWeights.assignment2 + componentWeights.terminal;
-            matrix.forEach(row => {
+            activeMatrix.forEach(row => {
                 const co = cos.find(c => c.coNo === row.coNo);
                 if (co && co.weightage !== undefined) {
                     const share = ((row.cat1 || 0) * componentWeights.cat1 +
@@ -973,7 +978,7 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
             practicalModel: 0,
             tcpTerminal: 0,
         };
-        matrix.forEach(row => {
+        activeMatrix.forEach(row => {
             colTotals.theoryCat1 += Number(row.theoryCat1) || 0;
             colTotals.theoryCat2 += Number(row.theoryCat2) || 0;
             colTotals.practicalCa += Number(row.practicalCa) || 0;
@@ -1008,7 +1013,7 @@ export function validateAssessmentPattern(courseType, cos, matrix, tolerance = 3
             terminalExam: 0,
         };
         const coAppearance = {};
-        matrix.forEach(row => {
+        activeMatrix.forEach(row => {
             const c3 = Number(row.practicalCa) || 0;
             const c4 = Number(row.practicalModel) || 0;
             const c5 = Number(row.terminalExam !== undefined ? row.terminalExam : row.tcpTerminal) || 0;
