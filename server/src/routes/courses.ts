@@ -687,13 +687,16 @@ router.post('/:id/review', authenticate, requireRole(['HOD', 'ADMIN', 'BOS_COORD
       course.status = req.user?.role === 'ADMIN' ? 'FINALIZED' : 'APPROVED';
     } else if (action === 'RETURN') {
       course.status = 'RETURNED';
+    } else if (action === 'SET_DRAFT') {
+      course.status = 'DRAFT';
     } else {
-      res.status(400).json({ error: 'Invalid review action. Must be APPROVE or RETURN.' });
+      res.status(400).json({ error: 'Invalid review action. Must be APPROVE, RETURN, or SET_DRAFT.' });
       return;
     }
 
     await course.save();
-    res.json({ message: `Course ${action.toLowerCase()}ed successfully.`, course });
+    const actionLabel = action === 'APPROVE' ? 'approved' : action === 'RETURN' ? 'returned' : 'reverted to draft';
+    res.json({ message: `Course ${actionLabel} successfully.`, course });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

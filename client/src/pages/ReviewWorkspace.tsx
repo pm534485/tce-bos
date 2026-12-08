@@ -254,7 +254,7 @@ export const ReviewWorkspace: React.FC = () => {
     }
   };
 
-  const handleReviewAction = async (action: 'APPROVE' | 'RETURN') => {
+  const handleReviewAction = async (action: 'APPROVE' | 'RETURN' | 'SET_DRAFT') => {
     if (!selectedCourse?._id) return;
     if (action === 'APPROVE') {
       const canApproveCurrent =
@@ -280,7 +280,13 @@ export const ReviewWorkspace: React.FC = () => {
       setSelectedCourse(res.course);
       setRemarks('');
       loadReviewQueue();
-      alert(`Syllabus ${action === 'APPROVE' ? 'approved' : 'returned'} successfully.`);
+      alert(
+        action === 'APPROVE'
+          ? 'Syllabus approved successfully.'
+          : action === 'RETURN'
+          ? 'Syllabus returned successfully.'
+          : 'Syllabus set back to DRAFT successfully.'
+      );
     } catch (err: any) {
       alert(`Review action failed: ${err.message}`);
     } finally {
@@ -1070,6 +1076,16 @@ export const ReviewWorkspace: React.FC = () => {
 
                   <div className="flex flex-col items-end gap-1.5">
                     <div className="flex items-center space-x-3">
+                      {selectedCourse.status !== 'DRAFT' && (
+                        <button
+                          onClick={() => handleReviewAction('SET_DRAFT')}
+                          disabled={isSubmitting}
+                          title="Revert this syllabus back to DRAFT status so the faculty can edit and re-submit it"
+                          className="px-4 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs shadow-xs transition-all active:scale-95 cursor-pointer"
+                        >
+                          Set as Draft
+                        </button>
+                      )}
                       <button
                         onClick={() => handleReviewAction('RETURN')}
                         disabled={isSubmitting}

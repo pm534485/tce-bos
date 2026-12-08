@@ -128,7 +128,7 @@ export const api = {
     request<{ message: string; course: Course; report: CourseValidationReport }>(`/courses/${id}/submit`, {
       method: 'POST',
     }),
-  reviewCourse: (id: string, data: { action: 'APPROVE' | 'RETURN'; remarks?: string; section?: string }) =>
+  reviewCourse: (id: string, data: { action: 'APPROVE' | 'RETURN' | 'SET_DRAFT'; remarks?: string; section?: string }) =>
     request<{ message: string; course: Course }>(`/courses/${id}/review`, {
       method: 'POST',
       body: JSON.stringify(data),
