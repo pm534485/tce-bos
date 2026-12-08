@@ -34,7 +34,7 @@ export function getDegreeProgramHeader(course: Course): string {
     'CA': 'MCA',
     'MCA': 'MCA',
     'CB': 'B.Tech. (CSBS)',
-    'AM': 'B.E. (AIML)',
+    'AM': 'B.E. CSE (AIML)',
     'MT': 'B.E. (Mechatronics)',
     'DS': 'M.Sc. (Data Science)',
     'PA': 'M.E. (Structural Engg)',
