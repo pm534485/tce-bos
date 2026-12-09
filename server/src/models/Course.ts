@@ -196,6 +196,7 @@ const CourseSchema = new Schema<ICourseDocument>(
     textBooks: [LearningResourceSchema],
     referenceBooks: [LearningResourceSchema],
     webResources: [LearningResourceSchema],
+    webLinks: [LearningResourceSchema],
     sdgActivities: [SdgActivitySchema],
     experiments: [LabExperimentSchema],
     coursePlan: [LabCoursePlanItemSchema],

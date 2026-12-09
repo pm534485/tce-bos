@@ -217,6 +217,7 @@ export interface Course {
   textBooks: LearningResource[];
   referenceBooks: LearningResource[];
   webResources: LearningResource[];
+  webLinks?: LearningResource[];
   sdgActivities: SdgActivity[];
   experiments?: LabExperiment[];
   coursePlan?: LabCoursePlanItem[];

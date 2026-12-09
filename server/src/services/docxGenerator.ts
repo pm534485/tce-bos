@@ -15,7 +15,7 @@ import {
   VerticalMergeType,
   UnderlineType,
 } from 'docx';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, formatNptelResource, formatWebLinkResource } from '@syllabusforge/shared';
 import { getDegreeProgramHeader } from './pdfGenerator.js';
 
 // Table cell borders helper: clean single solid borders
@@ -903,22 +903,8 @@ export function buildCourseDocxElements(
     return parts.join(', ') + '.';
   };
 
-  const formatNptel = (w: any) => {
-    const parts: string[] = [];
-    if (w.title && String(w.title).trim()) {
-      parts.push(String(w.title).trim().replace(/;\s*$/, ''));
-    }
-    if (w.authors && String(w.authors).trim()) {
-      parts.push(String(w.authors).trim().replace(/;\s*$/, ''));
-    }
-    if (w.publisher && String(w.publisher).trim()) {
-      parts.push(String(w.publisher).trim().replace(/;\s*$/, ''));
-    }
-    if (w.url && String(w.url).trim()) {
-      parts.push(String(w.url).trim());
-    }
-    return parts.join('; ');
-  };
+  const formatNptel = formatNptelResource;
+  const formatWebLink = formatWebLinkResource;
 
   const modulesList = course.modules || [];
   const experimentsList = course.experiments || [];
@@ -1174,7 +1160,26 @@ export function buildCourseDocxElements(
       .filter((t: string) => Boolean(t && t.trim().length > 0));
 
     if (validNptel.length > 0) {
+      children.push(createLineSpace());
+      children.push(createPlainHeading('NPTEL Courses'));
       validNptel.forEach((text: string) => {
+        children.push(new Paragraph({
+          bullet: { level: 0 },
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { before: 20, after: 20 },
+          children: [createText(text)],
+        }));
+      });
+    }
+
+    const validWebLinks = (course.webLinks || [])
+      .map(w => formatWebLink(w))
+      .filter((t: string) => Boolean(t && t.trim().length > 0));
+
+    if (validWebLinks.length > 0) {
+      children.push(createLineSpace());
+      children.push(createPlainHeading('Web Resources'));
+      validWebLinks.forEach((text: string) => {
         children.push(new Paragraph({
           bullet: { level: 0 },
           alignment: AlignmentType.JUSTIFIED,
@@ -1310,6 +1315,24 @@ export function buildCourseDocxElements(
       children.push(new Paragraph({ spacing: { before: 40, after: 40 }, children: [] }));
 
       validNptel.forEach((text: string) => {
+        children.push(new Paragraph({
+          bullet: { level: 0 },
+          alignment: AlignmentType.JUSTIFIED,
+          children: [createText(text)],
+        }));
+      });
+    }
+
+    const validWebLinks = (course.webLinks || [])
+      .map(w => formatWebLink(w))
+      .filter((t: string) => Boolean(t && t.trim().length > 0));
+
+    if (validWebLinks.length > 0) {
+      children.push(createLineSpace());
+      children.push(createPlainHeading('Web Resources'));
+      children.push(new Paragraph({ spacing: { before: 40, after: 40 }, children: [] }));
+
+      validWebLinks.forEach((text: string) => {
         children.push(new Paragraph({
           bullet: { level: 0 },
           alignment: AlignmentType.JUSTIFIED,

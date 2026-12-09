@@ -175,6 +175,7 @@ const CourseSchema = new Schema({
     textBooks: [LearningResourceSchema],
     referenceBooks: [LearningResourceSchema],
     webResources: [LearningResourceSchema],
+    webLinks: [LearningResourceSchema],
     sdgActivities: [SdgActivitySchema],
     experiments: [LabExperimentSchema],
     coursePlan: [LabCoursePlanItemSchema],

@@ -1798,6 +1798,7 @@ export const CourseWizard: React.FC = () => {
     textBooks: [],
     referenceBooks: [],
     webResources: [],
+    webLinks: [],
     sdgActivities: [],
     experiments: [],
     coursePlan: [],
@@ -7767,10 +7768,10 @@ export const CourseWizard: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <div>
                           <span className="font-bold text-xs text-slate-800">
-                            NPTEL Courses / Web Resources:
+                            NPTEL Courses:
                           </span>
                           <p className="text-[11px] text-slate-500">
-                            Format: Course Title; Instructor; Institute (or Web link)
+                            Format: Course Title; Instructor; Institute; NPTEL URL (Optional)
                           </p>
                         </div>
                         <span className="text-xs text-slate-500 font-semibold">
@@ -7787,7 +7788,7 @@ export const CourseWizard: React.FC = () => {
                                 const updated = (course.webResources || []).filter((_, i) => i !== idx);
                                 updateField('webResources', updated);
                               }}
-                              className="p-1 text-slate-400 hover:text-rose-600"
+                              className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
                               title="Delete Course"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -7802,8 +7803,8 @@ export const CourseWizard: React.FC = () => {
                                 updated[idx] = { ...updated[idx], title: e.target.value };
                                 updateField('webResources', updated);
                               }}
-                              placeholder="Course Title / Resource Name"
-                              className="p-2 border border-slate-300 rounded text-xs"
+                              placeholder="Course Title"
+                              className="p-2 border border-slate-300 rounded text-xs bg-white"
                             />
                             <input
                               type="text"
@@ -7814,7 +7815,7 @@ export const CourseWizard: React.FC = () => {
                                 updateField('webResources', updated);
                               }}
                               placeholder="Instructor Name"
-                              className="p-2 border border-slate-300 rounded text-xs"
+                              className="p-2 border border-slate-300 rounded text-xs bg-white"
                             />
                             <input
                               type="text"
@@ -7825,7 +7826,7 @@ export const CourseWizard: React.FC = () => {
                                 updateField('webResources', updated);
                               }}
                               placeholder="Institute Name"
-                              className="p-2 border border-slate-300 rounded text-xs"
+                              className="p-2 border border-slate-300 rounded text-xs bg-white"
                             />
                             <input
                               type="text"
@@ -7835,8 +7836,8 @@ export const CourseWizard: React.FC = () => {
                                 updated[idx] = { ...updated[idx], url: e.target.value };
                                 updateField('webResources', updated);
                               }}
-                              placeholder="URL / Web Link"
-                              className="p-2 border border-slate-300 rounded text-xs"
+                              placeholder="NPTEL Course URL (Optional)"
+                              className="p-2 border border-slate-300 rounded text-xs bg-white"
                             />
                           </div>
                         </div>
@@ -7859,6 +7860,88 @@ export const CourseWizard: React.FC = () => {
                       >
                         <span>+</span><span>Add NPTEL Course</span>
                       </button>
+                    </div>
+
+                    {/* Web Resources */}
+                    <div className="space-y-3 pt-4 border-t border-slate-200">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="font-bold text-xs text-slate-800">
+                            Web Resources:
+                          </span>
+                          <p className="text-[11px] text-slate-500">
+                            Optional: Add web URLs / online resources (shown in document only when at least one entry is added)
+                          </p>
+                        </div>
+                        <span className="text-xs text-slate-500 font-semibold">
+                          {(course.webLinks || []).length} added
+                        </span>
+                      </div>
+                      {(course.webLinks || []).map((w, idx) => (
+                        <div key={idx} className="p-3 border border-slate-200 rounded-xl bg-slate-50/50 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-xs text-slate-700">Web Resource {idx + 1}</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const updated = (course.webLinks || []).filter((_, i) => i !== idx);
+                                updateField('webLinks', updated);
+                              }}
+                              className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer"
+                              title="Delete Web Resource"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+                            <div className="md:col-span-5">
+                              <input
+                                type="text"
+                                value={w.title || ''}
+                                onChange={e => {
+                                  const updated = [...(course.webLinks || [])];
+                                  updated[idx] = { ...updated[idx], title: e.target.value };
+                                  updateField('webLinks', updated);
+                                }}
+                                placeholder="Resource Title / Description (Optional)"
+                                className="w-full p-2 border border-slate-300 rounded text-xs bg-white"
+                              />
+                            </div>
+                            <div className="md:col-span-7">
+                              <input
+                                type="url"
+                                value={w.url || ''}
+                                onChange={e => {
+                                  const updated = [...(course.webLinks || [])];
+                                  updated[idx] = { ...updated[idx], url: e.target.value };
+                                  updateField('webLinks', updated);
+                                }}
+                                placeholder="Web URL (e.g. https://...)"
+                                className="w-full p-2 border border-slate-300 rounded text-xs bg-white"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const newLink: LearningResource = {
+                            type: 'WEB',
+                            authors: '',
+                            title: '',
+                            publisher: '',
+                            url: '',
+                            year: '' as any,
+                          };
+                          updateField('webLinks', [...(course.webLinks || []), newLink]);
+                        }}
+                        className="inline-flex items-center space-x-2 px-5 py-2 rounded-lg bg-[#7B1113] hover:bg-[#5E0D0E] text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                      >
+                        <span>+</span><span>Add Web Resource</span>
+                      </button>
+
                       <InlineFieldError field="textBooks" />
                       <InlineFieldError field="referenceBooks" />
                       {!touchedFields.has('textBooks') && (course.textBooks || []).length > 0 && (() => {

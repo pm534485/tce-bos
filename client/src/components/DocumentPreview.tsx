@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, isMechanicalCourse } from '@syllabusforge/shared';
+import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, isMechanicalCourse, formatNptelResource, formatWebLinkResource } from '@syllabusforge/shared';
 import { Download, FileText, Printer, Loader2, AlertCircle, Edit3 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -567,22 +567,8 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
     return parts.join(', ') + '.';
   };
 
-  const formatNptel = (w: any) => {
-    const parts: string[] = [];
-    if (w.title && String(w.title).trim()) {
-      parts.push(String(w.title).trim().replace(/;\s*$/, ''));
-    }
-    if (w.authors && String(w.authors).trim()) {
-      parts.push(String(w.authors).trim().replace(/;\s*$/, ''));
-    }
-    if (w.publisher && String(w.publisher).trim()) {
-      parts.push(String(w.publisher).trim().replace(/;\s*$/, ''));
-    }
-    if (w.url && String(w.url).trim()) {
-      parts.push(String(w.url).trim());
-    }
-    return parts.join('; ');
-  };
+  const formatNptel = formatNptelResource;
+  const formatWebLink = formatWebLinkResource;
 
   // Helper for experiment objectives (e.g. 1, 3 or 1,2,3,4,13)
   const getExperimentObjectives = (exp: any): string => {
@@ -1347,7 +1333,7 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
         )}
 
         {/* Learning Resources (shown for Theory/TCP, and for Practical if any resources were added) */}
-        {(!isPractical || (course.textBooks && course.textBooks.length > 0) || (course.referenceBooks && course.referenceBooks.length > 0) || (course.webResources && course.webResources.some(w => formatNptel(w).trim().length > 0))) && (
+        {(!isPractical || (course.textBooks && course.textBooks.length > 0) || (course.referenceBooks && course.referenceBooks.length > 0) || (course.webResources && course.webResources.some(w => formatNptel(w).trim().length > 0)) || (course.webLinks && course.webLinks.some(w => formatWebLink(w).trim().length > 0))) && (
           <div className="section-block">
             <div className="document-banner bg-[#D9D9D9] font-bold px-2 py-0.5 text-black text-xs sm:text-sm w-full mb-1 print:bg-[#D9D9D9]">
               Learning Resources
@@ -1391,6 +1377,24 @@ export const DocumentPreview: React.FC<DocumentPreviewProps> = ({ course, footer
                   <ul className="list-disc pl-5 space-y-1 text-xs text-black">
                     {validNptel.map((w, idx) => (
                       <li key={idx} className="text-justify">{formatNptel(w)}</li>
+                    ))}
+                  </ul>
+                </>
+              );
+            })()}
+            {(() => {
+              const validWebLinks = (course.webLinks || []).filter(w => {
+                const formatted = formatWebLink(w);
+                return Boolean(formatted && formatted.trim().length > 0);
+              });
+              if (validWebLinks.length === 0) return null;
+              return (
+                <>
+                  <div className="h-2" />
+                  <div className="font-bold text-xs text-black mb-1">Web Resources</div>
+                  <ul className="list-disc pl-5 space-y-1 text-xs text-black">
+                    {validWebLinks.map((w, idx) => (
+                      <li key={idx} className="text-justify">{formatWebLink(w)}</li>
                     ))}
                   </ul>
                 </>

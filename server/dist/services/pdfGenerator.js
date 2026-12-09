@@ -1,4 +1,4 @@
-import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText } from '@syllabusforge/shared';
+import { getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, formatNptelResource, formatWebLinkResource } from '@syllabusforge/shared';
 export function getDegreeProgramHeader(course) {
     let progCode = (course.programmeCode || '').toUpperCase();
     if (!progCode && course.courseCode && course.courseCode.length >= 4) {
@@ -435,22 +435,7 @@ export function buildCourseInnerHtml(course, options) {
             return '';
         return parts.join(', ') + '.';
     };
-    const formatNptel = (w) => {
-        const parts = [];
-        if (w.title && String(w.title).trim()) {
-            parts.push(String(w.title).trim().replace(/;\s*$/, ''));
-        }
-        if (w.authors && String(w.authors).trim()) {
-            parts.push(String(w.authors).trim().replace(/;\s*$/, ''));
-        }
-        if (w.publisher && String(w.publisher).trim()) {
-            parts.push(String(w.publisher).trim().replace(/;\s*$/, ''));
-        }
-        if (w.url && String(w.url).trim()) {
-            parts.push(String(w.url).trim());
-        }
-        return parts.join('; ');
-    };
+    const escapeHtmlText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const textBooksHtml = (course.textBooks || []).map(b => `
     <li>${formatCitation(b)}</li>
   `).join('');
@@ -458,8 +443,12 @@ export function buildCourseInnerHtml(course, options) {
     <li>${formatCitation(b)}</li>
   `).join('');
     const webResourcesHtml = (course.webResources || []).map(w => {
-        const t = formatNptel(w);
-        return t ? `<li>${t}</li>` : '';
+        const t = formatNptelResource(w);
+        return t ? `<li>${escapeHtmlText(t)}</li>` : '';
+    }).filter(Boolean).join('');
+    const webLinksHtml = (course.webLinks || []).map(w => {
+        const t = formatWebLinkResource(w);
+        return t ? `<li>${escapeHtmlText(t)}</li>` : '';
     }).filter(Boolean).join('');
     let totalPeriods = 0;
     const scheduleRowsHtml = scheduleItems.map(item => {
@@ -896,6 +885,18 @@ export function buildCourseInnerHtml(course, options) {
   <ul class="bullet-list">
     ${(course.referenceBooks || []).map(b => `<li>${formatCitation(b)}</li>`).join('')}
   </ul>
+  ${webResourcesHtml ? `
+  <div class="plain-heading">NPTEL Courses</div>
+  <ul class="bullet-list">
+    ${webResourcesHtml}
+  </ul>
+  ` : ''}
+  ${webLinksHtml ? `
+  <div class="plain-heading">Web Resources</div>
+  <ul class="bullet-list">
+    ${webLinksHtml}
+  </ul>
+  ` : ''}
 
   <div class="line-space"></div>
   <div class="gray-banner">Course Contents and Lecture Schedule</div>
@@ -977,6 +978,14 @@ export function buildCourseInnerHtml(course, options) {
   <div class="plain-heading">NPTEL Courses</div>
   <ol class="bullet-list" style="list-style-type: decimal;">
     ${webResourcesHtml}
+  </ol>
+  <div class="line-space-sm"></div>
+  ` : ''}
+
+  ${webLinksHtml ? `
+  <div class="plain-heading">Web Resources</div>
+  <ol class="bullet-list" style="list-style-type: decimal;">
+    ${webLinksHtml}
   </ol>
   <div class="line-space-sm"></div>
   ` : ''}
