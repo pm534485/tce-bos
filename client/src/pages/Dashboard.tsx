@@ -162,6 +162,20 @@ export const Dashboard: React.FC = () => {
     }
   };
 
+  const handleSetAsDraft = async (c: Course, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!c._id) return;
+    try {
+      await api.reviewCourse(c._id, {
+        action: 'SET_DRAFT',
+        remarks: 'Reverted to draft for editing.',
+      });
+      loadCourses();
+    } catch (err: any) {
+      alert(`Failed to set course as draft: ${err.message}`);
+    }
+  };
+
   // Strictly display only courses authored/designed by the logged-in user
   const courseList = Array.isArray(courses) ? courses : [];
   const userCourseList = (scope === 'all' && user?.role === 'ADMIN')
@@ -516,6 +530,15 @@ export const Dashboard: React.FC = () => {
                         </button>
                       );
                     })()}
+                    {c.status !== 'DRAFT' && (user?.role === 'ADMIN' || user?.role === 'BOS_COORDINATOR' || user?.role === 'HOD') && (
+                      <button
+                        onClick={e => handleSetAsDraft(c, e)}
+                        title="Revert syllabus to DRAFT so it can be edited"
+                        className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] transition-colors cursor-pointer"
+                      >
+                        Set as Draft
+                      </button>
+                    )}
                     {(c.status === 'APPROVED' || c.status === 'FINALIZED') && (
                       <button
                         onClick={e => handleRevise(c._id!, e)}
