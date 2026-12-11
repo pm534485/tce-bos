@@ -25,6 +25,7 @@ export const PROGRAMME_CODES = [
     { code: 'CB', name: 'Computer Science and Business Systems', department: 'Computer Science and Business Systems' },
     // Computer Applications
     { code: 'CA', name: 'Computer Applications (MCA)', department: 'Computer Applications' },
+    { code: 'IM', name: 'Integrated MCA (iMCA)', department: 'Computer Applications' },
     // AMCS (Applied Mathematics and Computational Science)
     { code: 'DS', name: 'Data Science (Five Years)', department: 'Applied Mathematics and Computational Science (AMCS)' },
     // Artificial Intelligence and Machine Learning
@@ -311,7 +312,7 @@ export function isPgProgramme(code) {
     if (!code)
         return false;
     const p = code.trim().toUpperCase();
-    return p.startsWith('P') || p === 'CA' || p === 'MCA';
+    return p.startsWith('P') || p === 'CA' || p === 'MCA' || p === 'IM';
 }
 /**
  * Check whether a course belongs to a Postgraduate (PG) programme
@@ -414,7 +415,7 @@ export function isAmcsCourse(course) {
         return true;
     return false;
 }
-const IT_BASED_PROGRAMME_CODES = new Set(['CS', 'PD', 'IT', 'DS', 'CA', 'AM', 'CB']);
+const IT_BASED_PROGRAMME_CODES = new Set(['CS', 'PD', 'IT', 'DS', 'CA', 'IM', 'AM', 'CB']);
 export function isItBasedCourse(course) {
     if (!course)
         return false;

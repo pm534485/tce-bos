@@ -1687,7 +1687,9 @@ export async function generateProgrammeBundleDocx(bundleData: {
     ? `B.Tech. Electronics Engineering (VLSI Design and Technology) Program ${acadYear}`
     : pCode === 'AM'
       ? `B.E. CSE (AIML) Degree Program ${acadYear}`
-      : `${programmeCode} Degree Program ${acadYear}`;
+      : pCode === 'IM'
+        ? `Integrated MCA (iMCA) Degree Program ${acadYear}`
+        : `${programmeCode} Degree Program ${acadYear}`;
 
   const header = new Header({
     children: [

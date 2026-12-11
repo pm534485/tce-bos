@@ -32,6 +32,7 @@ export const PROGRAMME_CODES: ProgrammeCode[] = [
   { code: 'CB', name: 'Computer Science and Business Systems',                department: 'Computer Science and Business Systems' },
   // Computer Applications
   { code: 'CA', name: 'Computer Applications (MCA)',                          department: 'Computer Applications' },
+  { code: 'IM', name: 'Integrated MCA (iMCA)',                                department: 'Computer Applications' },
   // AMCS (Applied Mathematics and Computational Science)
   { code: 'DS', name: 'Data Science (Five Years)',                            department: 'Applied Mathematics and Computational Science (AMCS)' },
   // Artificial Intelligence and Machine Learning
@@ -388,7 +389,7 @@ export function getDepartmentForProgramme(code?: string): string {
 export function isPgProgramme(code?: string): boolean {
   if (!code) return false;
   const p = code.trim().toUpperCase();
-  return p.startsWith('P') || p === 'CA' || p === 'MCA';
+  return p.startsWith('P') || p === 'CA' || p === 'MCA' || p === 'IM';
 }
 
 /**
@@ -506,7 +507,7 @@ export function isAmcsCourse(course?: { department?: string; programmeCode?: str
   return false;
 }
 
-const IT_BASED_PROGRAMME_CODES = new Set(['CS', 'PD', 'IT', 'DS', 'CA', 'AM', 'CB']);
+const IT_BASED_PROGRAMME_CODES = new Set(['CS', 'PD', 'IT', 'DS', 'CA', 'IM', 'AM', 'CB']);
 
 export function isItBasedCourse(course?: { department?: string; programmeCode?: string; courseCode?: string } | null): boolean {
   if (!course) return false;

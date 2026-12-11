@@ -19,6 +19,7 @@ export function getDegreeProgramHeader(course: Course): string {
     'WR': 'B.E. (Mechanical Engineering - WP)',
     'CE': 'B.E. (CIVIL)',
     'CA': 'MCA',
+    'IM': 'Integrated MCA (iMCA)',
     'MCA': 'MCA',
     'CB': 'B.Tech. (CSBS)',
     'AM': 'B.E. CSE (AIML)',
