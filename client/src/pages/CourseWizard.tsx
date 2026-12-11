@@ -2606,6 +2606,23 @@ export const CourseWizard: React.FC = () => {
     }
   };
 
+  const handleSetAsDraft = async () => {
+    if (!course._id) return;
+    try {
+      setIsSaving(true);
+      const res = await api.reviewCourse(course._id, {
+        action: 'SET_DRAFT',
+        remarks: 'Reverted to draft for editing.',
+      });
+      setCourse(res.course);
+      setSubmitSuccess('Course status set to DRAFT. It can now be edited and re-submitted.');
+    } catch (err: any) {
+      alert(`Failed to set course as draft: ${err.message}`);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // Update field helpers
   const updateField = (field: keyof Course | 'categoryTable3', value: any) => {
     if (isApprovedLocked) return;
@@ -3284,6 +3301,18 @@ export const CourseWizard: React.FC = () => {
             </label>
           )}
 
+          {course._id && course.status !== 'DRAFT' && (user?.role === 'ADMIN' || user?.role === 'BOS_COORDINATOR' || user?.role === 'HOD') && (
+            <button
+              type="button"
+              onClick={handleSetAsDraft}
+              disabled={isSaving}
+              className="px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold shadow-xs flex items-center space-x-1 cursor-pointer disabled:opacity-50"
+              title="Revert this syllabus back to DRAFT status so it can be edited"
+            >
+              <span>Set as Draft</span>
+            </button>
+          )}
+
           {(course.status === 'APPROVED' || course.status === 'FINALIZED') && (
             <button
               onClick={handleRevise}
@@ -3397,6 +3426,16 @@ export const CourseWizard: React.FC = () => {
               </div>
             </div>
             <div className="flex items-center gap-2 flex-shrink-0">
+              {course._id && (user?.role === 'ADMIN' || user?.role === 'BOS_COORDINATOR' || user?.role === 'HOD') && (
+                <button
+                  type="button"
+                  onClick={handleSetAsDraft}
+                  disabled={isSaving}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {isSaving ? 'Updating...' : 'Set as Draft'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
