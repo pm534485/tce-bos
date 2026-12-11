@@ -1105,17 +1105,17 @@ const COMMON_PDF_STYLES = `
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  table {
+  table:not(.print-page-wrapper) {
     width: 100%;
     border-collapse: collapse;
     font-size: 11pt;
     margin: 0;
   }
-  thead {
+  table:not(.print-page-wrapper) thead {
     display: table-header-group;
   }
-  tr { page-break-inside: avoid; break-inside: avoid; }
-  th, td {
+  table:not(.print-page-wrapper) tr { page-break-inside: avoid; break-inside: avoid; }
+  table:not(.print-page-wrapper) th, table:not(.print-page-wrapper) td {
     border: 1px solid #000;
     padding: 1.5px 4px;
     vertical-align: middle;
@@ -1123,7 +1123,7 @@ const COMMON_PDF_STYLES = `
     line-height: 1.2;
     font-size: 11pt;
   }
-  th {
+  table:not(.print-page-wrapper) th {
     font-weight: bold;
   }
   .center {
@@ -1219,39 +1219,13 @@ export function generateMergedCoursesHtml(courses, metadata) {
         return '<html><body><p>No courses provided.</p></body></html>';
     }
     const shouldIncludeFooter = metadata.includeApprovalFooter !== false;
-    // Render all courses, each wrapped in standard print page-wrapper with running headers and footers
+    const firstMeta = buildCourseInnerHtml(courses[0], metadata);
+    // Render all courses inside a single clean flow (avoiding nested table page-break blank pages)
     const renderedCourses = courses.map((course, idx) => {
         const meta = buildCourseInnerHtml(course, metadata);
         return `
-    <div class="${idx > 0 ? 'course-separator' : ''}">
-      <table class="print-page-wrapper">
-        <thead>
-          <tr>
-            <th>
-              <div class="running-header-bar">${meta.headerText}</div>
-            </th>
-          </tr>
-        </thead>
-        ${shouldIncludeFooter ? `
-        <tfoot>
-          <tr>
-            <td>
-              <div class="running-footer-bar">
-                <span>${meta.bosMeetingText}</span>
-                <span>${meta.acmMeetingText}</span>
-              </div>
-              <div class="running-footer-spacer"></div>
-            </td>
-          </tr>
-        </tfoot>` : ''}
-        <tbody>
-          <tr>
-            <td>
-              ${meta.bodyHtml}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="course-block ${idx > 0 ? 'course-separator' : ''}">
+      ${meta.bodyHtml}
     </div>
     `;
     }).join('\n');
@@ -1259,11 +1233,12 @@ export function generateMergedCoursesHtml(courses, metadata) {
 <html>
 <head>
 <meta charset="utf-8">
-<title>Curriculum_Bundle_${(metadata.department || 'Curriculum').replace(/[^a-zA-Z0-9_-]/g, '_')}_${metadata.regulationYear || 2026}</title>
+<title></title>
 <style>
+  ${COMMON_PDF_STYLES}
   @page {
     size: A4 portrait;
-    margin: 12mm 15mm 12mm 15mm;
+    margin: 0;
   }
   *, *::before, *::after {
     box-sizing: border-box;
@@ -1280,10 +1255,40 @@ export function generateMergedCoursesHtml(courses, metadata) {
     padding: 0;
     background: #FFFFFF;
   }
+  .fixed-running-header {
+    position: fixed;
+    top: 8mm;
+    left: 15mm;
+    right: 15mm;
+    width: calc(100% - 30mm);
+    text-align: right;
+    font-size: 8.5pt;
+    font-weight: normal;
+    color: #000000;
+    font-family: Arial, Helvetica, sans-serif;
+    z-index: 9999;
+  }
+  .fixed-running-footer {
+    position: fixed;
+    bottom: 8mm;
+    left: 15mm;
+    right: 15mm;
+    width: calc(100% - 30mm);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 8pt;
+    color: #000000;
+    border-top: 1px solid #000000;
+    padding-top: 3.5px;
+    display: flex;
+    justify-content: space-between;
+    z-index: 9999;
+  }
   .print-page-wrapper {
     width: 100%;
     border-collapse: collapse;
     border: none !important;
+    margin: 0;
+    padding: 0;
   }
   .print-page-wrapper > thead {
     display: table-header-group !important;
@@ -1296,40 +1301,54 @@ export function generateMergedCoursesHtml(courses, metadata) {
   .print-page-wrapper > tbody > tr > td {
     border: none !important;
     padding: 0 !important;
-    font-weight: normal;
-    text-align: left;
   }
-  .running-header-bar {
+  .page-header-spacer {
+    height: 16mm !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .page-footer-spacer {
+    height: 16mm !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  .page-body-cell {
+    border: none !important;
+    padding: 0 15mm !important;
+    vertical-align: top;
+  }
+  .course-block {
     width: 100%;
-    text-align: right;
-    font-size: 8.5pt;
-    color: #000000;
-    padding-bottom: 6px;
-    font-family: Arial, Helvetica, sans-serif;
-  }
-  .running-footer-bar {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    font-size: 8pt;
-    color: #000000;
-    border-top: 1px solid #000000;
-    padding-top: 4px;
-    margin-top: 8px;
-    font-family: Arial, Helvetica, sans-serif;
-  }
-  .running-footer-spacer {
-    height: 10px;
   }
   .course-separator {
     page-break-before: always;
     break-before: page;
   }
-  ${COMMON_PDF_STYLES}
 </style>
 </head>
 <body>
-  ${renderedCourses}
+  <div class="fixed-running-header">${firstMeta.headerText}</div>
+  ${shouldIncludeFooter ? `
+  <div class="fixed-running-footer">
+    <span>${firstMeta.bosMeetingText}</span>
+    <span>${firstMeta.acmMeetingText}</span>
+  </div>` : ''}
+  <table class="print-page-wrapper">
+    <thead>
+      <tr><th class="page-header-spacer"></th></tr>
+    </thead>
+    ${shouldIncludeFooter ? `
+    <tfoot>
+      <tr><td class="page-footer-spacer"></td></tr>
+    </tfoot>` : ''}
+    <tbody>
+      <tr>
+        <td class="page-body-cell">
+          ${renderedCourses}
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </body>
 </html>`;
 }

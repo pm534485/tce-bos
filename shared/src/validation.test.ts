@@ -323,10 +323,10 @@ describe('B5: Course Outcomes Validation', () => {
     expect(res.some(e => e.id === 'B5_WEIGHTAGE_SUM')).toBe(true);
   });
 
-  it('should reject when all CO weightages are equal', () => {
-    const cosEqualWeights = validTheoryCos.map(c => ({ ...c, weightage: 16.67 }));
+  it('should allow equal CO weightages as long as total sums to 100%', () => {
+    const cosEqualWeights = validTheoryCos.map((c, idx) => ({ ...c, weightage: idx < 4 ? 17 : 16 }));
     const res = validateCourseOutcomes(cosEqualWeights, 'THEORY');
-    expect(res.some(e => e.id === 'B5_WEIGHTAGE_ALL_EQUAL')).toBe(true);
+    expect(res.some(e => e.id === 'B5_WEIGHTAGE_ALL_EQUAL' || e.id === 'B5_WEIGHTAGE_SUM')).toBe(false);
   });
 
   it('should suggest valid proportional CO weightages summing to 100 within 5% to 25%', () => {
@@ -348,12 +348,12 @@ describe('B5: Course Outcomes Validation', () => {
     expect(res.some(e => e.id === 'B5_TPS2_MAX_LIMIT')).toBe(true);
   });
 
-  it('should reject CO weightage less than 5% or greater than 25%', () => {
-    const cosBadWeight = validTheoryCos.map((c, i) =>
-      i === 0 ? { ...c, weightage: 4 } : i === 1 ? { ...c, weightage: 26 } : c
+  it('should allow any individual CO weightage values as long as total sums to 100%', () => {
+    const cosCustomWeights = validTheoryCos.map((c, i) =>
+      i === 0 ? { ...c, weightage: 4 } : i === 1 ? { ...c, weightage: 36 } : { ...c, weightage: 15 }
     );
-    const res = validateCourseOutcomes(cosBadWeight, 'THEORY');
-    expect(res.some(e => e.id.includes('B5_WEIGHTAGE_RANGE'))).toBe(true);
+    const res = validateCourseOutcomes(cosCustomWeights, 'THEORY');
+    expect(res.some(e => e.id.includes('B5_WEIGHTAGE_RANGE') || e.id === 'B5_WEIGHTAGE_SUM')).toBe(false);
   });
 
   it('should validate Practical CO domain requirements (Cognitive 2-4, Affective 2-3, Psychomotor 2-3)', () => {

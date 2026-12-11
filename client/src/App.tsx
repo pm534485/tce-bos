@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/Navbar';
@@ -101,6 +101,49 @@ export const AppContent: React.FC = () => {
 };
 
 export const App: React.FC = () => {
+  useEffect(() => {
+    // Strip external fonts/rich formatting and normalize stylized Unicode characters on paste
+    const handlePaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const isInput = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+      const isEditable = target.isContentEditable;
+      if (!isInput && !isEditable) return;
+
+      const raw = e.clipboardData?.getData('text/plain');
+      if (raw === undefined || raw === null) return;
+      const normalized = raw.normalize('NFKC');
+
+      if (isEditable) {
+        e.preventDefault();
+        document.execCommand('insertText', false, normalized);
+        return;
+      }
+
+      if (normalized !== raw) {
+        e.preventDefault();
+        const el = target as HTMLInputElement | HTMLTextAreaElement;
+        const start = el.selectionStart ?? el.value.length;
+        const end = el.selectionEnd ?? el.value.length;
+        const nativeSetter = Object.getOwnPropertyDescriptor(
+          el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+          'value'
+        )?.set;
+        const nextVal = el.value.slice(0, start) + normalized + el.value.slice(end);
+        if (nativeSetter) {
+          nativeSetter.call(el, nextVal);
+        } else {
+          el.value = nextVal;
+        }
+        el.setSelectionRange(start + normalized.length, start + normalized.length);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    };
+
+    document.addEventListener('paste', handlePaste, true);
+    return () => document.removeEventListener('paste', handlePaste, true);
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

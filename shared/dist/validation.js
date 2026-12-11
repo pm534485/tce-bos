@@ -607,15 +607,6 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
             const w = Number(co.weightage) || 0;
             totalWeightage += w;
             weightages.push(w);
-            if (w < 5 || w > 25) {
-                results.push({
-                    id: `B5_WEIGHTAGE_RANGE_${coId}`,
-                    field: `courseOutcomes.${idx}.weightage`,
-                    severity: 'error',
-                    message: `${coId}: Weightage must be between 5% and 25% (currently ${w}%).`,
-                    fixHint: 'Adjust weightage to fall within the 5% to 25% institutional limit.',
-                });
-            }
         });
         if (Math.abs(totalWeightage - 100) > 0.01) {
             results.push({
@@ -624,17 +615,6 @@ export function validateCourseOutcomes(cos, courseType, allowTps1 = false, credi
                 severity: 'error',
                 message: `Total CO weightage must sum to 100% (currently ${totalWeightage}%).`,
                 fixHint: 'Adjust individual CO weightages so their sum equals exactly 100%.',
-            });
-        }
-        // Check all equal error
-        const allEqual = weightages.length > 0 && weightages.every(w => Math.abs(w - weightages[0]) < 0.001);
-        if (allEqual) {
-            results.push({
-                id: 'B5_WEIGHTAGE_ALL_EQUAL',
-                field: 'courseOutcomes',
-                severity: 'error',
-                message: 'Equal weightage across all COs is prohibited. Weightage must reflect differing cognitive complexity.',
-                fixHint: 'Differentiate weightages (higher TPS COs should carry proportionally higher weightage).',
             });
         }
         // Check higher-TPS having lower weightage than lower-TPS
@@ -1656,15 +1636,9 @@ export function evaluateTheoryChecklist(course) {
                 if (cos.length === 0)
                     return false;
                 const sum = cos.reduce((acc, c) => acc + (c.weightage || 0), 0);
-                if (Math.abs(sum - 100) > 0.01)
-                    return false;
-                const allInRange = cos.every(c => (c.weightage || 0) >= 5 && (c.weightage || 0) <= 25);
-                if (!allInRange)
-                    return false;
-                const allSame = cos.every(c => Math.abs((c.weightage || 0) - (cos[0].weightage || 0)) < 0.01);
-                return !allSame;
+                return Math.abs(sum - 100) <= 0.01;
             })(),
-            reason: 'Weightage sum = 100%, 5-25% each, non-uniform.',
+            reason: 'Total CO weightage must sum to 100%.',
         },
         {
             id: 9,
