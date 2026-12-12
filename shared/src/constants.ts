@@ -194,7 +194,10 @@ export function formatDesignerDepartment(dept?: string): string {
     lower === 'computer applications' ||
     lower === 'computer applications (mca)' ||
     lower === 'mca' ||
-    lower === 'ca'
+    lower === 'ca' ||
+    lower === 'im' ||
+    lower === 'imca' ||
+    lower === 'integrated mca (imca)'
   ) {
     return 'Department of CA';
   }
@@ -354,7 +357,7 @@ export function getProgrammesForDepartment(dept?: string): ProgrammeCode[] {
     'Computer Science and Engineering':           ['CS', 'PD'],
     'Artificial Intelligence and Machine Learning':  ['AM'],
     'Computer Science and Business Systems':      ['CB'],
-    'Computer Applications':                      ['CA'],
+    'Computer Applications':                      ['CA', 'IM'],
     'Applied Mathematics and Computational Science (AMCS)': ['DS'],
     'Applied Mathematics and Computational Science': ['DS'],
     'AMCS':                                       ['DS'],
