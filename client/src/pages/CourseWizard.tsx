@@ -4084,7 +4084,7 @@ export const CourseWizard: React.FC = () => {
                         </div>
 
                         {/* Compact & Highlighted L-T-P & Credits Boxes */}
-                        <div className="flex items-start gap-2 flex-shrink-0">
+                        <div className="flex items-start gap-2 flex-shrink-0 flex-wrap">
                           {/* Lecture (L) - Blue Theme */}
                           <div className="flex flex-col items-center">
                             <label className="block text-[10px] font-bold text-sky-800 uppercase tracking-wide mb-1 text-center">
@@ -4180,6 +4180,49 @@ export const CourseWizard: React.FC = () => {
                               </span>
                             </div>
                           </div>
+
+                          {/* Semester (Roman I-X) & Semester Order (1-10) - Only for iMCA (IM) */}
+                          {course.programmeCode === 'IM' && (
+                            <>
+                              <div className="flex flex-col items-center">
+                                <label className="block text-[10px] font-bold text-purple-800 uppercase tracking-wide mb-1 text-center">
+                                  Semester
+                                </label>
+                                <select
+                                  value={course.semester ?? ''}
+                                  onChange={e => updateField('semester', e.target.value ? Number(e.target.value) : undefined)}
+                                  className="min-w-[64px] h-[42px] px-2 border-2 border-purple-300 bg-purple-50/70 hover:border-purple-500 focus:border-purple-600 focus:ring-2 focus:ring-purple-200 rounded-xl text-sm text-center font-black text-purple-950 shadow-2xs transition-all cursor-pointer"
+                                  title="Semester (I to X) for iMCA"
+                                >
+                                  <option value="">—</option>
+                                  {['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'].map((roman, idx) => (
+                                    <option key={roman} value={idx + 1}>
+                                      {roman}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="flex flex-col items-center">
+                                <label className="block text-[10px] font-bold text-teal-800 uppercase tracking-wide mb-1 text-center whitespace-nowrap">
+                                  Sem Order
+                                </label>
+                                <select
+                                  value={course.semesterOrder ?? ''}
+                                  onChange={e => updateField('semesterOrder', e.target.value ? Number(e.target.value) : undefined)}
+                                  className="min-w-[64px] h-[42px] px-2 border-2 border-teal-300 bg-teal-50/70 hover:border-teal-500 focus:border-teal-600 focus:ring-2 focus:ring-teal-200 rounded-xl text-sm text-center font-black text-teal-950 shadow-2xs transition-all cursor-pointer"
+                                  title="Semester Order (1 to 10) for iMCA"
+                                >
+                                  <option value="">—</option>
+                                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(num => (
+                                    <option key={num} value={num}>
+                                      {num}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
 

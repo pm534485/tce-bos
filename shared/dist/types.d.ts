@@ -176,6 +176,7 @@ export interface Course {
     courseSubtitle?: string;
     categoryAbbr: CategoryAbbreviation;
     semester?: number;
+    semesterOrder?: number;
     semesterType?: 'ODD' | 'EVEN';
     L: number;
     T: number;

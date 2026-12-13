@@ -201,6 +201,7 @@ export interface Course {
   courseSubtitle?: string; // Optional offering note (e.g. "Common to all courses")
   categoryAbbr: CategoryAbbreviation;
   semester?: number;
+  semesterOrder?: number;
   semesterType?: 'ODD' | 'EVEN';
   L: number;
   T: number;
