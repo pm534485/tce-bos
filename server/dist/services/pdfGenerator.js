@@ -1258,10 +1258,10 @@ export function generateMergedCoursesHtml(courses, metadata) {
   }
   .fixed-running-header {
     position: fixed;
-    top: 8mm;
-    left: 15mm;
-    right: 15mm;
-    width: calc(100% - 30mm);
+    top: 10mm;
+    left: 18mm;
+    right: 18mm;
+    width: calc(100% - 36mm);
     text-align: right;
     font-size: 8.5pt;
     font-weight: normal;
@@ -1271,10 +1271,10 @@ export function generateMergedCoursesHtml(courses, metadata) {
   }
   .fixed-running-footer {
     position: fixed;
-    bottom: 8mm;
-    left: 15mm;
-    right: 15mm;
-    width: calc(100% - 30mm);
+    bottom: 10mm;
+    left: 18mm;
+    right: 18mm;
+    width: calc(100% - 36mm);
     font-family: Arial, Helvetica, sans-serif;
     font-size: 8pt;
     color: #000000;
@@ -1298,24 +1298,24 @@ export function generateMergedCoursesHtml(courses, metadata) {
     display: table-footer-group !important;
   }
   .print-page-wrapper > thead > tr > th,
-  .print-page-wrapper > tfoot > tr > td,
-  .print-page-wrapper > tbody > tr > td {
+  .print-page-wrapper > tfoot > tr > td {
     border: none !important;
     padding: 0 !important;
   }
   .page-header-spacer {
-    height: 16mm !important;
+    height: 18mm !important;
     border: none !important;
     padding: 0 !important;
   }
   .page-footer-spacer {
-    height: 16mm !important;
+    height: 18mm !important;
     border: none !important;
     padding: 0 !important;
   }
+  .print-page-wrapper > tbody > tr > td.page-body-cell,
   .page-body-cell {
     border: none !important;
-    padding: 0 15mm !important;
+    padding: 0 18mm !important;
     vertical-align: top;
   }
   .course-block {
