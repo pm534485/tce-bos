@@ -204,6 +204,8 @@ export const api = {
       bosMeetingText?: string;
       academicCouncilText?: string;
       department?: string;
+      includeImcaFrontPages?: boolean;
+      frontPagesOnly?: boolean;
     }
   ): Promise<{ blob?: Blob; html?: string; isHtml: boolean }> => {
     const headers = {
@@ -221,6 +223,8 @@ export const api = {
         bosMeetingText: footerOptions?.bosMeetingText,
         academicCouncilText: footerOptions?.academicCouncilText,
         department: footerOptions?.department,
+        includeImcaFrontPages: footerOptions?.includeImcaFrontPages ?? false,
+        frontPagesOnly: footerOptions?.frontPagesOnly ?? false,
       }),
     });
     if (!res.ok) {

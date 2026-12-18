@@ -802,6 +802,8 @@ router.post('/merge', authenticate, async (req: AuthRequest, res: Response): Pro
       bosMeetingText,
       academicCouncilText,
       department: requestedDepartment,
+      includeImcaFrontPages = false,
+      frontPagesOnly = false,
     } = req.body;
     if (!Array.isArray(courseIds) || courseIds.length === 0) {
       res.status(400).json({ error: 'Please select at least one course to merge.' });
@@ -852,6 +854,7 @@ router.post('/merge', authenticate, async (req: AuthRequest, res: Response): Pro
       includeApprovalFooter: Boolean(includeApprovalFooter),
       bosMeetingText: bosMeetingText ? String(bosMeetingText) : undefined,
       academicCouncilText: academicCouncilText ? String(academicCouncilText) : undefined,
+      includeImcaFrontPages: Boolean(includeImcaFrontPages),
     };
 
     const saveLastMergedRecord = async (actualFormat: 'docx' | 'pdf') => {
@@ -892,11 +895,29 @@ router.post('/merge', authenticate, async (req: AuthRequest, res: Response): Pro
       }
     };
 
-    if (format === 'html') {
+    if (frontPagesOnly) {
+      if (format === 'docx') {
+        const { generateImcaFrontPagesDocx } = await import('../services/imcaFrontPagesGenerator.js');
+        const docxBuffer = await generateImcaFrontPagesDocx(orderedCourses, mergeMetadata);
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        res.setHeader('Content-Disposition', `attachment; filename="iMCA_Curriculum_Front_Pages_${regulationYear}.docx"`);
+        res.send(docxBuffer);
+      } else {
+        const { generateImcaFrontPagesHtml } = await import('../services/imcaFrontPagesGenerator.js');
+        const html = generateImcaFrontPagesHtml(orderedCourses, mergeMetadata);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        if (format === 'pdf') res.setHeader('X-Fallback-Print', 'true');
+        res.send(html);
+      }
+      return;
+    }
+
+    if (format === 'html' || (format === 'pdf' && mergeMetadata.includeImcaFrontPages)) {
       const { generateMergedCoursesHtml } = await import('../services/pdfGenerator.js');
       const html = generateMergedCoursesHtml(orderedCourses, mergeMetadata);
       await saveLastMergedRecord('pdf');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      if (format === 'pdf') res.setHeader('X-Fallback-Print', 'true');
       res.send(html);
     } else if (format === 'pdf') {
       try {

@@ -1520,7 +1520,7 @@ export async function generateMergedCoursesDocx(courses, metadata) {
     if (!courses || courses.length === 0) {
         throw new Error('No courses provided for merged document.');
     }
-    const sections = courses.map((course) => {
+    const courseSections = courses.map((course) => {
         const { header, footer, children } = buildCourseDocxElements(course, metadata);
         return {
             properties: {
@@ -1539,6 +1539,12 @@ export async function generateMergedCoursesDocx(courses, metadata) {
             children,
         };
     });
+    let sections = courseSections;
+    if (metadata.includeImcaFrontPages) {
+        const { buildImcaFrontPagesDocxSections } = await import('./imcaFrontPagesGenerator.js');
+        const frontSections = buildImcaFrontPagesDocxSections(courses, metadata);
+        sections = [...frontSections, ...courseSections];
+    }
     const doc = new Document({
         styles: {
             default: {

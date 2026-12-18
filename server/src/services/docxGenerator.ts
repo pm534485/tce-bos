@@ -1627,13 +1627,14 @@ export async function generateMergedCoursesDocx(
     includeApprovalFooter?: boolean;
     bosMeetingText?: string;
     academicCouncilText?: string;
+    includeImcaFrontPages?: boolean;
   }
 ): Promise<Buffer> {
   if (!courses || courses.length === 0) {
     throw new Error('No courses provided for merged document.');
   }
 
-  const sections: any[] = courses.map((course) => {
+  const courseSections: any[] = courses.map((course) => {
     const { header, footer, children } = buildCourseDocxElements(course, metadata);
     return {
       properties: {
@@ -1652,6 +1653,13 @@ export async function generateMergedCoursesDocx(
       children,
     };
   });
+
+  let sections: any[] = courseSections;
+  if (metadata.includeImcaFrontPages) {
+    const { buildImcaFrontPagesDocxSections } = await import('./imcaFrontPagesGenerator.js');
+    const frontSections = buildImcaFrontPagesDocxSections(courses, metadata);
+    sections = [...frontSections, ...courseSections];
+  }
 
   const doc = new Document({
     styles: {

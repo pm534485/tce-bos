@@ -1,5 +1,6 @@
 import { Course, getDisplayTeType, formatDesignerName, formatDesignerDepartment, formatModuleHeading, calculateModuleHours, LAB_OBJECTIVES_LEGEND_TEXT, isPgCourse, resolveCategoryAbbr, formatAssessmentNoteText, formatNptelResource, formatWebLinkResource } from '@syllabusforge/shared';
 import { ConfigSettingsModel } from '../models/MasterData.js';
+import { buildImcaFrontPagesBodyHtml, IMCA_FRONT_PAGES_CSS } from './imcaFrontPagesGenerator.js';
 
 export function getDegreeProgramHeader(course: Course): string {
   let progCode = (course.programmeCode || '').toUpperCase();
@@ -1231,6 +1232,7 @@ export function generateMergedCoursesHtml(
     includeApprovalFooter?: boolean;
     bosMeetingText?: string;
     academicCouncilText?: string;
+    includeImcaFrontPages?: boolean;
   }
 ): string {
   if (!courses || courses.length === 0) {
@@ -1240,6 +1242,13 @@ export function generateMergedCoursesHtml(
   const shouldIncludeFooter = metadata.includeApprovalFooter !== false;
 
   const firstMeta = buildCourseInnerHtml(courses[0], metadata);
+  const effectiveHeaderText = metadata.includeImcaFrontPages
+    ? `iMCA Degree Program (5 Years) ${Number(metadata.regulationYear) || 2026}-${(Number(metadata.regulationYear) || 2026) + 1} Onwards`
+    : firstMeta.headerText;
+
+  const frontPagesHtml = metadata.includeImcaFrontPages
+    ? `${buildImcaFrontPagesBodyHtml(courses, metadata)}<div class="course-separator"></div>`
+    : '';
 
   // Render all courses inside a single clean flow (avoiding nested table page-break blank pages)
   const renderedCourses = courses.map((course, idx) => {
@@ -1258,6 +1267,7 @@ export function generateMergedCoursesHtml(
 <title></title>
 <style>
   ${COMMON_PDF_STYLES}
+  ${metadata.includeImcaFrontPages ? IMCA_FRONT_PAGES_CSS : ''}
   @page {
     size: A4 portrait;
     margin: 0;
@@ -1349,7 +1359,7 @@ export function generateMergedCoursesHtml(
 </style>
 </head>
 <body>
-  <div class="fixed-running-header">${firstMeta.headerText}</div>
+  <div class="fixed-running-header">${effectiveHeaderText}</div>
   ${shouldIncludeFooter ? `
   <div class="fixed-running-footer">
     <span>${firstMeta.bosMeetingText}</span>
@@ -1366,6 +1376,7 @@ export function generateMergedCoursesHtml(
     <tbody>
       <tr>
         <td class="page-body-cell">
+          ${frontPagesHtml}
           ${renderedCourses}
         </td>
       </tr>

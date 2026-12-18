@@ -71,6 +71,8 @@ export const ReviewWorkspace: React.FC = () => {
   const [selectedForMerge, setSelectedForMerge] = useState<string[]>([]);
   const [mergingDocx, setMergingDocx] = useState<boolean>(false);
   const [mergingPdf, setMergingPdf] = useState<boolean>(false);
+  const [includeImcaFrontPages, setIncludeImcaFrontPages] = useState<boolean>(false);
+  const [downloadingImcaFront, setDownloadingImcaFront] = useState<'docx' | 'pdf' | null>(null);
 
   // BoS Coordinator Approval Footer State
   const [includeApprovalFooter, setIncludeApprovalFooter] = useState<boolean>(true);
@@ -410,6 +412,8 @@ export const ReviewWorkspace: React.FC = () => {
     }
   };
 
+  const isCaOrImcaDept = selectedDept === 'Department of CA' || courses.some(c => (c.programmeCode || '').toUpperCase() === 'IM');
+
   const handleMergeDownload = async (format: 'docx' | 'pdf') => {
     if (selectedForMerge.length === 0) {
       alert('Please select at least one approved syllabus document using the checkboxes.');
@@ -437,6 +441,7 @@ export const ReviewWorkspace: React.FC = () => {
           bosMeetingText,
           academicCouncilText,
           department: selectedDept,
+          includeImcaFrontPages: isCaOrImcaDept && includeImcaFrontPages,
         }
       );
 
@@ -447,6 +452,53 @@ export const ReviewWorkspace: React.FC = () => {
     } finally {
       setMergingDocx(false);
       setMergingPdf(false);
+    }
+  };
+
+  const handleDownloadImcaFrontPages = async (format: 'docx' | 'pdf') => {
+    const approvedImcaIds = courses
+      .filter(c => isApprovedForMerge(c) && (c.programmeCode || '').toUpperCase() === 'IM')
+      .map(c => c._id!);
+    const targetIds = selectedForMerge.length > 0
+      ? selectedForMerge
+      : (approvedImcaIds.length > 0 ? approvedImcaIds : courses.filter(isApprovedForMerge).map(c => c._id!));
+
+    if (targetIds.length === 0) {
+      alert('No approved iMCA courses found to generate the Curriculum Front Pages bundle.');
+      return;
+    }
+
+    try {
+      setDownloadingImcaFront(format);
+      const res = await api.mergeCourses(
+        targetIds,
+        format,
+        activeReg.regulationYear,
+        {
+          includeApprovalFooter,
+          bosMeetingText,
+          academicCouncilText,
+          department: selectedDept,
+          includeImcaFrontPages: true,
+          frontPagesOnly: true,
+        }
+      );
+      if (res.isHtml && res.html) {
+        triggerMergeOutput(res, 'pdf', activeReg.regulationYear);
+      } else if (res.blob) {
+        const url = window.URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `iMCA_Curriculum_Front_Pages_${activeReg.regulationYear}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      }
+    } catch (err: any) {
+      alert(`iMCA Front Pages download failed: ${err.message}`);
+    } finally {
+      setDownloadingImcaFront(null);
     }
   };
 
@@ -682,6 +734,51 @@ export const ReviewWorkspace: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* iMCA 5-Year Curriculum Front Pages Option (Pages 1-14) - Computer Applications / iMCA BoS Coordinator */}
+        {isCaOrImcaDept && (
+          <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <label className="flex items-start space-x-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeImcaFrontPages}
+                onChange={(e) => setIncludeImcaFrontPages(e.target.checked)}
+                className="w-4 h-4 mt-0.5 rounded border-purple-400 text-purple-700 focus:ring-purple-500 cursor-pointer"
+              />
+              <div>
+                <span className="text-xs font-bold text-purple-950 block">
+                  Attach iMCA Curriculum Front Pages (Pages 1–14) to front of selected bundle
+                </span>
+                <span className="text-[11px] text-purple-800/80 block mt-0.5">
+                  Includes Vision/Mission, PEOs/POs, Credit Distribution, 10-Semester Scheduling Grid (with Semester &amp; Sem Order), Categorization, Courses of Study &amp; Scheme of Examinations computed from selected courses.
+                </span>
+              </div>
+            </label>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleDownloadImcaFrontPages('docx')}
+                disabled={downloadingImcaFront !== null}
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-purple-100 border border-purple-300 text-purple-900 text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                title="Download iMCA Curriculum Front Pages as a separate Word bundle"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{downloadingImcaFront === 'docx' ? 'Compiling...' : 'iMCA Front Bundle (.docx)'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDownloadImcaFrontPages('pdf')}
+                disabled={downloadingImcaFront !== null}
+                className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-50"
+                title="Download iMCA Curriculum Front Pages as a separate PDF bundle"
+              >
+                <FolderDown className="w-3.5 h-3.5" />
+                <span>{downloadingImcaFront === 'pdf' ? 'Compiling...' : 'iMCA Front Bundle (.pdf)'}</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Last Saved Merged Document Card */}
         {lastMergedDoc ? (

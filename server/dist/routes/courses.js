@@ -710,7 +710,7 @@ router.get('/:id/export', async (req, res) => {
 // POST /api/courses/merge - Merge selected courses in explicit order into one DOCX or PDF bundle (or HTML bundle for browser printing)
 router.post('/merge', authenticate, async (req, res) => {
     try {
-        const { courseIds, format = 'docx', regulationYear = 2026, annexureNo = '01', includeApprovalFooter = true, bosMeetingText, academicCouncilText, department: requestedDepartment, } = req.body;
+        const { courseIds, format = 'docx', regulationYear = 2026, annexureNo = '01', includeApprovalFooter = true, bosMeetingText, academicCouncilText, department: requestedDepartment, includeImcaFrontPages = false, frontPagesOnly = false, } = req.body;
         if (!Array.isArray(courseIds) || courseIds.length === 0) {
             res.status(400).json({ error: 'Please select at least one course to merge.' });
             return;
@@ -753,6 +753,7 @@ router.post('/merge', authenticate, async (req, res) => {
             includeApprovalFooter: Boolean(includeApprovalFooter),
             bosMeetingText: bosMeetingText ? String(bosMeetingText) : undefined,
             academicCouncilText: academicCouncilText ? String(academicCouncilText) : undefined,
+            includeImcaFrontPages: Boolean(includeImcaFrontPages),
         };
         const saveLastMergedRecord = async (actualFormat) => {
             try {
@@ -788,11 +789,31 @@ router.post('/merge', authenticate, async (req, res) => {
                 console.warn('Could not save last merged record:', saveErr);
             }
         };
-        if (format === 'html') {
+        if (frontPagesOnly) {
+            if (format === 'docx') {
+                const { generateImcaFrontPagesDocx } = await import('../services/imcaFrontPagesGenerator.js');
+                const docxBuffer = await generateImcaFrontPagesDocx(orderedCourses, mergeMetadata);
+                res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+                res.setHeader('Content-Disposition', `attachment; filename="iMCA_Curriculum_Front_Pages_${regulationYear}.docx"`);
+                res.send(docxBuffer);
+            }
+            else {
+                const { generateImcaFrontPagesHtml } = await import('../services/imcaFrontPagesGenerator.js');
+                const html = generateImcaFrontPagesHtml(orderedCourses, mergeMetadata);
+                res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                if (format === 'pdf')
+                    res.setHeader('X-Fallback-Print', 'true');
+                res.send(html);
+            }
+            return;
+        }
+        if (format === 'html' || (format === 'pdf' && mergeMetadata.includeImcaFrontPages)) {
             const { generateMergedCoursesHtml } = await import('../services/pdfGenerator.js');
             const html = generateMergedCoursesHtml(orderedCourses, mergeMetadata);
             await saveLastMergedRecord('pdf');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            if (format === 'pdf')
+                res.setHeader('X-Fallback-Print', 'true');
             res.send(html);
         }
         else if (format === 'pdf') {
